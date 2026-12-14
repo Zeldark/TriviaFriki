@@ -269,3 +269,6 @@ img.ico.solo { margin-right: 0; }
 [data-tema="popart"] .fondo { background: linear-gradient(180deg, rgba(30, 10, 60, 0.6), rgba(20, 6, 45, 0.88)), var(--fondo-img) center / cover no-repeat; }
 .pos img.ico { height: 1.9em; vertical-align: middle; }
 img.ico.xl { height: 14vh; }
+/* Icono propio del tema en acierto/fallo: sin el círculo blanco de los emojis */
+.jugador.acierto .grande:has(img), .jugador.fallo .grande:has(img) { background: none; box-shadow: none; width: auto; height: auto; border-radius: 0; }
+.jugador #m-icono img.ico { filter: drop-shadow(0 1.2vh 2vh rgba(0, 0, 0, 0.35)); }

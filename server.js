@@ -122,6 +122,19 @@ function limpiarTemporizador() {
   juego.temporizador = null;
 }
 
+// Reparte la partida a partes iguales entre los tipos disponibles (texto, imagen, audio),
+// para que no salgan casi todas de texto solo porque hay más en el banco.
+function repartirPorTipo(candidatas, n) {
+  const grupos = {};
+  for (const p of barajar(candidatas)) (grupos[p.tipo] ||= []).push(p);
+  const listas = barajar(Object.values(grupos));
+  const elegidas = [];
+  while (elegidas.length < n && listas.some((l) => l.length)) {
+    for (const l of listas) if (l.length && elegidas.length < n) elegidas.push(l.shift());
+  }
+  return barajar(elegidas);
+}
+
 function empezarPartida(ajustes = {}) {
   const numPreguntas = Math.max(1, Math.min(200, Number(ajustes.numPreguntas) || juego.ajustes.numPreguntas));
   const tiempo = Math.max(5, Math.min(60, Number(ajustes.tiempo) || juego.ajustes.tiempo));
@@ -142,7 +155,7 @@ function empezarPartida(ajustes = {}) {
 
   // Quien se desconectó en la sala no entra en la partida.
   for (const [id, j] of jugadores) if (!j.conectado) jugadores.delete(id);
-  juego.preguntas = barajar(candidatas).slice(0, numPreguntas);
+  juego.preguntas = repartirPorTipo(candidatas, numPreguntas);
   juego.indice = -1;
   for (const j of jugadores.values()) {
     j.puntos = 0;
