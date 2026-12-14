@@ -4,40 +4,43 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TriviaFriki · Pantalla principal</title>
+  <link rel="icon" href="/favicon.png">
   <link rel="stylesheet" href="/estilo.css">
+  <link rel="stylesheet" href="/lobby.css">
 </head>
 <body class="host">
   <div class="fondo"><i></i><i></i><i></i></div>
 
   <!-- Sala de espera -->
-  <section id="v-sala" class="pantalla oculto">
-    <header>
-      <img class="logo-img" data-ico="logo" src="/temas/pixel/logo.webp" alt="TriviaFriki">
+  <section id="v-sala" class="pantalla oculto lobby">
+    <header class="lobby-cab">
+      <img class="logo-img lobby-logo" data-ico="logo" alt="TriviaFriki">
+      <h1 class="lobby-titulo"><span>¡Escanea y únete!</span></h1>
       <div class="estado-cabecera">
         <span id="sp-pill" class="pill">Spotify</span>
         <button class="boton fantasma mini oculto" id="sp-conectar">Conectar Spotify</button>
         <button class="boton fantasma mini oculto" id="sp-salir" title="Desconectar Spotify">Desconectar</button>
-        <span class="pill" id="info-banco"></span>
+        <span class="pill info" id="info-banco"></span>
       </div>
     </header>
 
     <div class="sala">
-      <div class="col-qr cristal">
-        <div class="qr"><img id="qr" alt="QR para unirse"></div>
-        <div class="url" id="url"></div>
-        <div class="ips" id="ips"></div>
+      <div class="col-qr maquina">
+        <div class="maquina-pantalla">
+          <div class="qr"><img id="qr" alt="QR para unirse"></div>
+          <div class="url" id="url"></div>
+          <div class="ips" id="ips"></div>
+        </div>
         <div class="jugadores">
           <div class="num" id="num-jugadores">Esperando jugadores…</div>
           <div class="chips" id="chips"></div>
         </div>
-        <div class="tema-mini" id="sel-tema"></div>
+        <div class="tema-mini" id="sel-tema" aria-label="Estilo visual"></div>
       </div>
 
       <div class="col-ajustes">
-        <h1>¡Escanea y únete!</h1>
-
         <div class="grupo">
-          <div class="etiqueta">Preguntas</div>
+          <div class="etiqueta"><img class="ico" data-ico="texto" alt="">Preguntas</div>
           <div class="fichas cuatro" id="sel-num">
             <button data-v="5">5</button><button data-v="10">10</button><button data-v="15">15</button><button data-v="20">20</button>
           </div>
@@ -53,7 +56,7 @@
         </div>
 
         <div class="grupo">
-          <div class="etiqueta">Dificultad</div>
+          <div class="etiqueta"><img class="ico" data-ico="dif3" alt="">Dificultad</div>
           <div class="fichas tres multi" id="sel-dif">
             <button data-v="1"><b><img class="ico" data-ico="dif1" alt="">Fácil</b><small id="n-dif-1"></small></button>
             <button data-v="2"><b><img class="ico" data-ico="dif2" alt="">Media</b><small id="n-dif-2"></small></button>
@@ -62,16 +65,16 @@
         </div>
 
         <div class="grupo">
-          <div class="etiqueta">Categorías</div>
+          <div class="etiqueta"><img class="ico" data-ico="peliculas" alt="">Categorías</div>
           <div class="fichas auto multi" id="sel-cat"></div>
         </div>
 
         <div class="grupo">
-          <div class="etiqueta">Tipo de pregunta</div>
+          <div class="etiqueta"><img class="ico" data-ico="musica" alt="">Tipo de pregunta</div>
           <div class="fichas auto multi" id="sel-tipo"></div>
         </div>
 
-        <button class="boton grande" id="btn-empezar">¡Empezar!</button>
+        <button class="boton grande empezar" id="btn-empezar"><span class="play">▶</span>¡Empezar!</button>
         <div class="aviso" id="aviso"></div>
       </div>
     </div>

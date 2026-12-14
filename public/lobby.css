@@ -1,0 +1,196 @@
+/* ============ TriviaFriki · Party Arcade 2.0 · Sala de espera ============
+   Solo afecta a #v-sala. Los tokens --tf-* quedan listos para el resto de pantallas. */
+
+@font-face { font-family: "Fredoka"; font-weight: 500; font-display: swap; src: url(/fuentes/fredoka-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fredoka"; font-weight: 600; font-display: swap; src: url(/fuentes/fredoka-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fredoka"; font-weight: 700; font-display: swap; src: url(/fuentes/fredoka-latin-700-normal.woff2) format("woff2"); }
+
+:root {
+  --tf-bg: #09071e;
+  --tf-panel: #241846;
+  --tf-panel-deep: #181134;
+  --tf-border: #65518d;
+  --tf-text: #fbf6ff;
+  --tf-muted: #b7abd6;
+  --tf-primary: #ffd23f;
+  --tf-primary-dark: #f7a71b;
+  --tf-selected: #ff4fb9;
+  --tf-selected-start: #a44dff;
+  --tf-cyan: #00dcf5;
+  --tf-success: #39e4a5;
+  --tf-danger: #ff607d;
+  --tf-font: "Fredoka", "Baloo 2", system-ui, "Trebuchet MS", sans-serif;
+  --tf-focus: 0 0 0 0.4vh #fff, 0 0 0 0.8vh rgba(0, 220, 245, 0.7);
+}
+
+/* El tema Party Arcade usa el fondo tal cual, sin velo encima. */
+[data-tema="arcade"] { --acento: var(--tf-primary); --acento2: var(--tf-selected); --bg: var(--tf-bg); }
+[data-tema="arcade"] .fondo { background: var(--tf-bg) var(--fondo-img) center / cover no-repeat; }
+[data-tema="arcade"] .fondo i { display: none; }
+
+#v-sala { font-family: var(--tf-font); padding: 2.4vh 3vw 2.6vh; gap: 1.6vh; }
+#v-sala button { font-family: inherit; }
+
+/* ---------- Cabecera ---------- */
+.lobby-cab { display: grid !important; grid-template-columns: auto 1fr auto; align-items: center; gap: 2.5vw; }
+.lobby-logo { height: 11vh; animation: tf-flota 4s ease-in-out infinite; }
+.lobby-titulo { margin: 0; font-size: 6.4vh; font-weight: 700; line-height: 1; letter-spacing: -0.01em; color: var(--tf-text); }
+.lobby-titulo span { position: relative; display: inline-block; text-shadow: 0 0.5vh 0 #3a1670, 0 0 3vh rgba(255, 79, 185, 0.45); }
+.lobby-titulo span::after { content: ""; position: absolute; left: 2%; right: 2%; bottom: -1.1vh; height: 0.7vh; border-radius: 1vh; background: linear-gradient(90deg, var(--tf-selected), var(--tf-cyan)); box-shadow: 0 0 1.6vh rgba(255, 79, 185, 0.6); }
+#v-sala .estado-cabecera { gap: 1vh; align-self: start; }
+#v-sala .pill { font-size: 1.9vh; font-weight: 600; padding: 0.7vh 1.6vh; background: var(--tf-panel-deep); border: 2px solid var(--tf-border); color: var(--tf-text); }
+#v-sala .pill.ok { border-color: var(--tf-success); color: #c9ffe9; }
+#v-sala .pill.mal { border-color: var(--tf-primary-dark); color: #ffe7a1; }
+#v-sala .pill.info { border-color: var(--tf-cyan); color: #c8f8ff; }
+#v-sala .pill img.ico { height: 2.8vh; vertical-align: middle; }
+#v-sala .boton.mini { font-size: 1.8vh; padding: 0.8vh 1.6vh; border-radius: 999px; background: var(--tf-panel); border: 2px solid var(--tf-border); color: var(--tf-text); box-shadow: none; }
+#v-sala .boton.mini:hover { border-color: var(--tf-cyan); }
+
+/* ---------- Distribución ---------- */
+#v-sala .sala { display: grid; grid-template-columns: minmax(0, 35fr) minmax(0, 65fr); gap: 2.6vw; align-items: stretch; padding: 0.6vh 0.9vh 1.4vh; min-height: 0; }
+
+/* ---------- Panel izquierdo: la "máquina" del QR ---------- */
+.maquina {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 1.6vh; min-height: 0;
+  padding: 2.4vh 2.2vh 2vh; border-radius: 3.2vh;
+  background: linear-gradient(170deg, #3a1f73, #1d1241 55%, #150d30);
+  border: 0.5vh solid transparent;
+  background-clip: padding-box;
+  box-shadow: 0 0 0 0.5vh #ff4fb9, 0 0 0 0.9vh #5a2aa8, 0 0 5vh rgba(255, 79, 185, 0.35), 0 2.4vh 5vh rgba(3, 1, 17, 0.6);
+}
+.maquina::before { /* brillo en el borde superior */
+  content: ""; position: absolute; top: 1.2vh; left: 12%; right: 12%; height: 0.5vh; border-radius: 1vh;
+  background: linear-gradient(90deg, transparent, var(--tf-cyan), transparent); opacity: 0.8;
+}
+.maquina-pantalla {
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1.2vh;
+  padding: 2vh 1.6vh 1.6vh; border-radius: 2.2vh;
+  background: radial-gradient(ellipse at 50% 0%, #2b1a5c, #0f0a26 70%);
+  border: 2px solid #4a3680; box-shadow: inset 0 0 3vh rgba(0, 220, 245, 0.18);
+}
+#v-sala .qr { background: #fff; border-radius: 2vh; padding: 1.6vh; box-shadow: 0 0 0 0.5vh rgba(255, 255, 255, 0.15), 0 1vh 3vh rgba(0, 0, 0, 0.45); }
+#v-sala .qr img { width: 27vh; height: 27vh; }
+#v-sala .url {
+  display: inline-flex; align-items: center; gap: 1vh; font-size: 3vh; font-weight: 700; letter-spacing: 0.01em;
+  padding: 0.6vh 2vh; border-radius: 999px; background: var(--tf-panel-deep); border: 2px solid var(--tf-cyan); color: #fff;
+  box-shadow: 0 0 2vh rgba(0, 220, 245, 0.25);
+}
+#v-sala .url::before { content: "🔗"; font-size: 0.8em; }
+#v-sala .ips { font-size: 1.6vh; color: var(--tf-muted); }
+
+#v-sala .jugadores { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 2px dashed #4a3680; padding-top: 1.4vh; }
+#v-sala .jugadores .num { display: flex; align-items: center; justify-content: center; gap: 0.6vh; font-size: 2.3vh; font-weight: 600; color: var(--tf-text); margin-bottom: 1.2vh; }
+#v-sala .jugadores .num img.ico { height: 3.6vh; margin: 0; }
+#v-sala .chips { flex: 1; min-height: 0; max-height: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(14vh, 1fr)); gap: 0.8vh; align-content: start; overflow: auto; padding: 0.3vh; }
+#v-sala .chip {
+  --h: 300; display: flex; align-items: center; gap: 0.8vh; min-width: 0;
+  padding: 0.5vh 0.6vh 0.5vh 0.5vh; border-radius: 1.4vh; font-size: 2vh; font-weight: 600;
+  background: linear-gradient(180deg, #34215c, #241941); border: 2px solid hsl(var(--h) 90% 65%);
+  box-shadow: 0 0.5vh 0 rgba(0, 0, 0, 0.35);
+}
+#v-sala .chip .av {
+  flex: none; display: grid; place-items: center; width: 3.2vh; height: 3.2vh; border-radius: 1vh; font-style: normal; font-weight: 700; font-size: 2vh;
+  color: #1b0f33; background: linear-gradient(180deg, hsl(var(--h) 95% 78%), hsl(var(--h) 85% 60%));
+}
+#v-sala .chip .nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#v-sala .chip button { flex: none; width: 2.4vh; height: 2.4vh; border-radius: 0.8vh; font-size: 1.5vh; margin: 0; opacity: 0.55; color: var(--tf-text); }
+#v-sala .chip button:hover, #v-sala .chip button:focus-visible { opacity: 1; background: var(--tf-danger); outline: none; }
+#v-sala .chip.desconectado { opacity: 0.4; border-style: dashed; }
+
+#v-sala .tema-mini { margin-top: 0; padding-top: 0; gap: 0.6vh; }
+#v-sala .tema-mini button { padding: 0.4vh 0.6vh; border-radius: 1vh; background: rgba(255, 255, 255, 0.04); border: 2px solid transparent; }
+#v-sala .tema-mini button img { height: 3.4vh; }
+#v-sala .tema-mini button.activa { border-color: var(--tf-primary); transform: none; }
+
+/* ---------- Panel derecho: ajustes ---------- */
+#v-sala .col-ajustes { display: flex; flex-direction: column; justify-content: space-between; gap: 1.3vh; min-height: 0; }
+#v-sala .grupo { display: grid; grid-template-columns: 23vh minmax(0, 1fr); align-items: center; gap: 1.6vh; }
+#v-sala .grupo .etiqueta {
+  display: flex; align-items: center; gap: 0.8vh; margin: 0; padding: 0.8vh 1.4vh 0.8vh 0.8vh;
+  font-size: 1.9vh; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.15; color: var(--tf-text);
+  border-radius: 1.4vh; background: linear-gradient(90deg, #3a2470, #241846); border: 2px solid var(--tf-border);
+  box-shadow: 0 0.5vh 0 rgba(0, 0, 0, 0.3);
+}
+#v-sala .grupo .etiqueta img.ico { height: 3.6vh; margin: 0; flex: none; }
+
+#v-sala .fichas { gap: 1.1vh; }
+#v-sala .fichas.auto { grid-template-columns: repeat(auto-fit, minmax(18vh, 1fr)); }
+#v-sala .fichas button {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1vh;
+  min-height: 8.4vh; padding: 0.8vh 1vh; border-radius: 1.6vh;
+  color: var(--tf-text); font-weight: 700; font-size: 2.4vh;
+  background: linear-gradient(180deg, #34215c, #241941); border: 2px solid #625083;
+  box-shadow: 0 0.6vh 0 #140c2c;
+  transition: transform 0.16s ease, filter 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+#v-sala .fichas button b { display: flex; align-items: center; gap: 0.6vh; font-weight: 700; font-size: 2.5vh; color: inherit; white-space: nowrap; }
+#v-sala .fichas button b img.ico { height: 3.8vh; margin: 0; }
+#v-sala .fichas button small { font-size: 1.6vh; font-weight: 500; color: var(--tf-muted); opacity: 1; }
+#v-sala .fichas.cuatro button { font-size: 4vh; }
+#v-sala .fichas button:hover { transform: translateY(-0.3vh); border-color: var(--tf-cyan); filter: brightness(1.12); }
+#v-sala .fichas button:focus-visible, #v-sala .boton:focus-visible, #v-sala .tema-mini button:focus-visible { outline: none; box-shadow: var(--tf-focus); }
+
+/* Seleccionado: color, borde claro, relieve hundido y marca ✓ (no depende solo del color). */
+#v-sala .fichas button.activa {
+  color: #2a1240; border-color: #fff3b8;
+  background: linear-gradient(180deg, #ffe27a, var(--tf-primary) 55%, var(--tf-primary-dark));
+  box-shadow: 0 0.6vh 0 #a96904, 0 0 2.4vh rgba(255, 210, 63, 0.45);
+}
+#v-sala .fichas.multi button.activa {
+  color: #fff; border-color: #ffe4ff;
+  background: linear-gradient(120deg, var(--tf-selected-start), var(--tf-selected));
+  box-shadow: 0 0.6vh 0 #7a1f74, 0 0 2.4vh rgba(255, 79, 185, 0.45);
+}
+#v-sala .fichas button.activa small { color: inherit; opacity: 0.85; }
+#v-sala .fichas button.activa::after {
+  content: "✓"; position: absolute; top: -1vh; right: -0.8vh; width: 2.8vh; height: 2.8vh; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1.7vh; font-weight: 700; color: #1b0f33;
+  background: #fff; box-shadow: 0 0.3vh 0.8vh rgba(0, 0, 0, 0.4); animation: tf-pop 0.25s cubic-bezier(.2, 1.6, .4, 1);
+}
+#v-sala .fichas button:not(.activa) { filter: saturate(0.85); }
+
+/* Botón principal */
+#v-sala .boton.empezar {
+  display: flex; align-items: center; justify-content: center; gap: 1.6vh; width: 100%; margin-top: 0.6vh;
+  min-height: 9.5vh; padding: 1.2vh 2vh; border-radius: 2.2vh; border: 0.4vh solid #ffe898;
+  font-size: 5vh; font-weight: 700; letter-spacing: 0.01em; color: #26123c;
+  background: linear-gradient(180deg, #ffe58a, var(--tf-primary) 50%, var(--tf-primary-dark));
+  box-shadow: 0 0.9vh 0 #a96904, 0 1.6vh 4vh rgba(243, 172, 37, 0.35);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+  animation: tf-latido 2.4s ease-in-out infinite;
+}
+#v-sala .boton.empezar .play { display: grid; place-items: center; width: 6vh; height: 6vh; border-radius: 50%; background: #26123c; color: var(--tf-primary); font-size: 3vh; padding-left: 0.4vh; }
+#v-sala .boton.empezar:hover:not(:disabled) { transform: translateY(-0.3vh); filter: brightness(1.05); }
+#v-sala .boton.empezar:active:not(:disabled) { transform: translateY(0.6vh); box-shadow: 0 0.3vh 0 #a96904; }
+#v-sala .boton.empezar:disabled { animation: none; opacity: 0.5; filter: grayscale(0.5); cursor: not-allowed; box-shadow: 0 0.6vh 0 #6b5a3a; }
+#v-sala .aviso { min-height: 2.4vh; font-size: 2vh; text-align: center; color: var(--tf-primary); }
+
+@keyframes tf-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.6vh); } }
+@keyframes tf-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes tf-latido { 0%, 100% { box-shadow: 0 0.9vh 0 #a96904, 0 1.6vh 4vh rgba(243, 172, 37, 0.3); } 50% { box-shadow: 0 0.9vh 0 #a96904, 0 1.6vh 6vh rgba(255, 210, 63, 0.6); } }
+
+/* Pantallas estrechas (portátil en vertical, tablet): una sola columna con scroll. */
+@media (max-aspect-ratio: 4/3) {
+  body.host { overflow: auto; }
+  #v-sala { position: relative; min-height: 100vh; }
+  #v-sala .sala { grid-template-columns: 1fr; }
+  .lobby-cab { grid-template-columns: auto 1fr; }
+  .lobby-cab .estado-cabecera { grid-column: 1 / -1; justify-content: flex-start; }
+  #v-sala .grupo { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-logo, #v-sala .boton.empezar { animation: none; }
+  #v-sala .fichas button, #v-sala .boton.empezar { transition: none; }
+  #v-sala .fichas button:hover { transform: none; }
+}
+
+/* Sala vacía: indicación clara de qué hacer */
+#v-sala .chips:empty { display: flex; align-items: center; justify-content: center; }
+#v-sala .chips:empty::before {
+  content: "Escanead el QR con la cámara del móvil y escribid vuestro nombre"; max-width: 34vh; text-align: center;
+  font-size: 2.1vh; font-weight: 500; line-height: 1.35; color: var(--tf-muted);
+  padding: 2vh; border: 2px dashed #4a3680; border-radius: 1.8vh; animation: tf-espera 2.2s ease-in-out infinite;
+}
+@keyframes tf-espera { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #v-sala .chips:empty::before { animation: none; } }

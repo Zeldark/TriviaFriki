@@ -304,7 +304,7 @@ function preguntaPublica(conRespuesta) {
   return datos;
 }
 
-let tema = 'pixel';
+let tema = 'arcade';
 
 function estadoHost() {
   const verRespuesta = juego.fase === 'revelar';

@@ -129,7 +129,7 @@ function guardarPref() {
 
 function fichaUnica(id, clave) {
   const cont = $(id);
-  const marcar = () => cont.querySelectorAll('button').forEach((b) => b.classList.toggle('activa', Number(b.dataset.v) === pref[clave]));
+  const marcar = () => cont.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.classList.toggle('activa', Number(b.dataset.v) === pref[clave])));
   cont.querySelectorAll('button').forEach((b) => {
     b.onclick = () => {
       pref[clave] = Number(b.dataset.v);
@@ -144,7 +144,7 @@ function fichaUnica(id, clave) {
 function fichaMultiple(id, clave) {
   const cont = $(id);
   const botones = () => [...cont.querySelectorAll('button')];
-  const marcar = () => botones().forEach((b) => b.classList.toggle('activa', !pref[clave].length || pref[clave].includes(b.dataset.v)));
+  const marcar = () => botones().forEach((b) => b.setAttribute('aria-pressed', b.classList.toggle('activa', !pref[clave].length || pref[clave].includes(b.dataset.v))));
   botones().forEach((b) => {
     b.onclick = () => {
       const todos = botones().map((x) => x.dataset.v);
@@ -179,7 +179,7 @@ function pintarFichasDinamicas() {
 function pintarTemas() {
   $('sel-tema').innerHTML = Object.entries(TEMAS)
     .map(([k, n]) => `<button data-v="${k}" title="Estilo: ${n}"><img src="${rutaIco('logo', k)}" alt="${n}"></button>`).join('');
-  const marcar = () => $('sel-tema').querySelectorAll('button').forEach((b) => b.classList.toggle('activa', b.dataset.v === TEMA));
+  const marcar = () => $('sel-tema').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.classList.toggle('activa', b.dataset.v === TEMA)));
   $('sel-tema').querySelectorAll('button').forEach((b) => (b.onclick = () => { aplicarTema(b.dataset.v); socket.emit('host:tema', TEMA); marcar(); }));
   marcar();
 }
@@ -191,7 +191,7 @@ function pintarSala() {
   const n = conectados.length;
   $('num-jugadores').innerHTML = ico('jugadores') + (n ? `${n} jugador${n === 1 ? '' : 'es'} dentro` : 'Esperando jugadores…');
   $('chips').innerHTML = e.jugadores
-    .map((j) => `<span class="chip ${j.conectado ? '' : 'desconectado'}">${esc(j.nombre)}<button data-id="${esc(j.id)}" title="Echar">✕</button></span>`)
+    .map((j, i) => `<span class="chip ${j.conectado ? '' : 'desconectado'}" style="--h:${(i * 67 + 300) % 360}"><i class="av">${esc([...j.nombre][0] || '?').toUpperCase()}</i><span class="nom">${esc(j.nombre)}</span><button data-id="${esc(j.id)}" title="Echar a ${esc(j.nombre)}" aria-label="Echar a ${esc(j.nombre)}">✕</button></span>`)
     .join('');
   $('chips').querySelectorAll('button').forEach((b) => (b.onclick = () => socket.emit('host:expulsar', b.dataset.id)));
 
