@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/estilo.css">
   <link rel="stylesheet" href="/lobby.css">
   <link rel="stylesheet" href="/juego.css">
+  <link rel="stylesheet" href="/quizzy.css">
 </head>
 <body class="host">
   <div class="fondo"><i></i><i></i><i></i></div>
@@ -42,6 +43,7 @@
           <button class="pill estilo" id="sel-tema" title="Cambiar el estilo visual"></button>
         </div>
         <h1 class="lobby-titulo"><span>¡Escanea y únete!</span></h1>
+        <img class="tf-quizzy tf-quizzy--lobby tf-quizzy--floating" id="q-lobby" src="/quizzy/quizzy-normal.webp" alt="" aria-hidden="true">
       </div>
 
       <div class="ajustes">
@@ -96,6 +98,7 @@
       <div class="intro-titular">
         <img class="intro-ico" id="prep-ico" alt="">
         <h1 id="prep-titulo">¡Preparados!</h1>
+        <img class="tf-quizzy tf-quizzy--transition" id="q-prep" src="/quizzy/quizzy-normal.webp" alt="" aria-hidden="true">
       </div>
       <div class="intro-sub" id="prep-sub"></div>
       <div class="chip-juego grande" id="prep-cat"></div>
@@ -108,7 +111,7 @@
   <section id="v-pregunta" class="pantalla oculto juego">
     <header class="juego-cab">
       <img class="logo-img" data-ico="logo" alt="TriviaFriki">
-      <div class="juego-meta"><span class="chip-juego" id="preg-cat"></span><span class="chip-juego" id="preg-num"></span></div>
+      <div class="juego-meta"><img class="tf-quizzy tf-quizzy--quiz" id="q-preg" src="/quizzy/quizzy-normal.webp" alt="" aria-hidden="true"><span class="chip-juego" id="preg-cat"></span><span class="chip-juego" id="preg-num"></span></div>
     </header>
     <div class="pregunta">
       <div class="enunciado tarjeta">
@@ -165,12 +168,13 @@
         </div>
       </div>
       <div class="res-lado tarjeta">
+        <img class="tf-quizzy tf-quizzy--medium" id="q-res" src="/quizzy/quizzy-normal.webp" alt="" aria-hidden="true">
         <h2><img src="/img/estrella-arcade.webp" alt="">Clasificación</h2>
         <ol id="res-ranking"></ol>
       </div>
     </div>
     <div class="tiempo-agotado oculto" id="tiempo-agotado">
-      <div class="ta-caja"><img class="ico solo" data-ico="crono" alt=""><div class="ta-titulo">¡TIEMPO!</div><div class="ta-sub">Se ha terminado el tiempo para responder</div></div>
+      <div class="ta-caja"><img class="tf-quizzy tf-quizzy--medium" id="q-tiempo" src="/quizzy/quizzy-normal.webp" alt="" aria-hidden="true"><div class="ta-titulo">¡TIEMPO!</div><div class="ta-sub">Se ha terminado el tiempo para responder</div></div>
     </div>
   </section>
 
@@ -192,6 +196,7 @@
     <div class="final-cuerpo">
       <div class="final-antetitulo">★ Gran final ★</div>
       <h1 class="final-titulo">¡Partida terminada!</h1>
+      <img class="tf-quizzy tf-quizzy--podium" id="q-final" src="/quizzy/quizzy-normal.webp" alt="" aria-hidden="true">
       <div class="final-sub" id="final-sub">¡Enhorabuena a quienes han participado!</div>
       <div class="podio" id="podio"></div>
       <ol class="final-resto" id="final-resto"></ol>

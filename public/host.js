@@ -234,6 +234,7 @@ function pintarSala() {
     fichasIniciadas = true;
     pintarFichasDinamicas();
   }
+  quizzy('q-lobby', n === 0 ? 'hola' : 'preparado', 'appear');
   $('btn-empezar').disabled = n === 0;
   $('btn-empezar').querySelector('.txt').textContent = n === 0 ? 'Esperando jugadores…' : '¡Empezar!';
   $('btn-empezar').querySelector('.play').textContent = n === 0 ? '⏳' : '▶';
@@ -270,6 +271,8 @@ function pintarPreparados() {
   $('prep-pasos').innerHTML = p.total <= 20 ? Array.from({ length: p.total }, (_, i) => `<i class="${i < p.numero ? 'hecho' : ''}"></i>`).join('') : '';
   const titulos = { audio: '¡Escucha!', imagen: '¡Mira bien!', texto: '¡Piensa!' };
   $('prep-titulo').textContent = titulos[p.tipo] || '¡Preparados!';
+  $('q-prep').dataset.estado = '';
+  quizzy('q-prep', { audio: 'escucha', imagen: 'mira', texto: 'piensa' }[p.tipo] || 'presenta', 'appear');
   $('prep-ico').src = TEMA === 'arcade' && ICO_INTRO[p.tipo] ? ICO_INTRO[p.tipo] : rutaIco(ICO_TIPO[p.tipo] || 'texto');
   $('prep-sub').textContent = SUB_INTRO[p.tipo] || '';
   $('v-preparados').dataset.tipo = p.tipo;
@@ -292,6 +295,7 @@ function pintarPregunta(anterior) {
   const nueva = !anterior || anterior.fase !== e.fase || anterior.pregunta?.numero !== p.numero;
 
   $('preg-cat').innerHTML = catHtml(p.categoria);
+  quizzy('q-preg', { audio: 'musica', imagen: 'imagenes', texto: { anime: 'anime', peliculas: 'peliculas', series: 'series', videojuegos: 'videojuegos' }[p.categoria] || 'texto' }[p.tipo] || 'pregunta', 'appear');
   $('preg-num').textContent = `${p.numero} / ${p.total}`;
   $('preg-etiqueta').innerHTML = `${ICO_TIPO[p.tipo] ? ico(ICO_TIPO[p.tipo]) : ''}${esc(NOMBRES_TIPO[p.tipo] || '')} · Pregunta ${dos(p.numero)}`;
   $('preg-enun').textContent = p.enunciado;
@@ -346,6 +350,22 @@ function fragmento(audio) {
   return { ...audio, inicioMs: Math.max(audio.inicioMs || 0, 30000), duracionMs: (pref.tiempo || 20) * 1000 };
 }
 
+// Quizzy, la mascota: cambia de pose y relanza su animación solo cuando cambia de estado.
+function quizzy(id, estadoQ, anim) {
+  const el = $(id);
+  if (!el) return;
+  const src = `/quizzy/quizzy-${estadoQ}.webp`;
+  if (el.dataset.estado === estadoQ) return;
+  el.dataset.estado = estadoQ;
+  el.onerror = () => { el.onerror = null; el.src = '/quizzy/quizzy-normal.webp'; };
+  el.src = src;
+  if (anim) {
+    el.classList.remove('tf-quizzy--appear', 'tf-quizzy--celebrate', 'tf-quizzy--oops', 'tf-quizzy--attention');
+    void el.offsetWidth;
+    el.classList.add(`tf-quizzy--${anim}`);
+  }
+}
+
 async function sonar(audio, primeraVez) {
   $('preg-ondas').classList.remove('parado');
   try {
@@ -373,7 +393,7 @@ function pintarResultado(anterior) {
     const ta = $('tiempo-agotado');
     clearTimeout(ta._t);
     ta.classList.toggle('oculto', !faltan);
-    if (faltan) ta._t = setTimeout(() => ta.classList.add('oculto'), 1900);
+    if (faltan) { $('q-tiempo').dataset.estado = ''; quizzy('q-tiempo', 'tiempo-agotado', 'attention'); ta._t = setTimeout(() => ta.classList.add('oculto'), 1900); }
   }
   const carta = $('res-carta');
   carta.className = `res-carta op${p.correcta}`;
@@ -383,6 +403,8 @@ function pintarResultado(anterior) {
   $('res-sol').textContent = p.solucion || '';
   const total = p.votos.reduce((a, b) => a + b, 0);
   const acertaron = p.votos[p.correcta];
+  if (nueva) $('q-res').dataset.estado = '';
+  quizzy('q-res', acertaron > 0 ? 'acierto' : 'fallo', acertaron > 0 ? 'celebrate' : 'oops');
   $('res-votos').innerHTML = total
     ? (acertaron === 0 ? ico('fallo') + '¡Nadie ha acertado!' : acertaron === total ? ico('trofeo') + '¡Habéis acertado todos!' : ico('acierto') + `${acertaron} de ${total} acertaron`)
     : ico('crono') + 'Nadie ha respondido';
@@ -418,6 +440,7 @@ function pintarRanking() {
 }
 
 function pintarFinal() {
+  quizzy('q-final', 'victoria', 'celebrate');
   const js = estado.jugadores;
   const [a, b, c] = js;
   const puesto = (j, lugar) => {

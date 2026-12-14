@@ -1,0 +1,63 @@
+/* TriviaFriki Quizzy v1.0: estilos ENCAPSULADOS, sin reglas globales ni estilos a body. */
+:root {
+  --quizzy-neon-pink: #FC43CD;
+  --quizzy-cyan: #31E3FC;
+  --quizzy-gold: #FFD43F;
+  --quizzy-purple: #8F2EDB;
+  --quizzy-night: #0B0824;
+}
+.tf-quizzy {
+  --quizzy-size: clamp(95px, 9.5vw, 160px);
+  display: block;
+  width: var(--quizzy-size);
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  flex: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transform-origin: 50% 85%;
+  filter: drop-shadow(0 10px 16px rgba(0,0,0,.26));
+}
+.tf-quizzy--small { --quizzy-size: clamp(56px, 5vw, 100px); }
+.tf-quizzy--medium { --quizzy-size: clamp(90px, 9vw, 155px); }
+.tf-quizzy--large { --quizzy-size: clamp(145px, 16vw, 290px); }
+.tf-quizzy--transition { --quizzy-size: clamp(145px, 16vw, 260px); }
+.tf-quizzy--quiz { --quizzy-size: clamp(60px, 7vw, 120px); }
+.tf-quizzy--lobby { --quizzy-size: clamp(95px, 10.5vw, 170px); }
+.tf-quizzy--podium { --quizzy-size: clamp(130px, 13vw, 240px); }
+.tf-quizzy--floating { animation: quizzy-bob 2.6s ease-in-out infinite; }
+.tf-quizzy--appear { animation: quizzy-pop .4s cubic-bezier(.15,1.3,.3,1) both; }
+.tf-quizzy--celebrate { animation: quizzy-bounce .75s ease-out both; }
+.tf-quizzy--oops { animation: quizzy-oops .5s ease-in-out both; }
+.tf-quizzy--attention { animation: quizzy-wiggle .6s ease-in-out both; }
+@keyframes quizzy-bob { 0%,100% {transform:translateY(0)} 50% {transform:translateY(-5px)} }
+@keyframes quizzy-pop { from {opacity:0;transform:translateY(15px) scale(.8)} to {opacity:1;transform:translateY(0) scale(1)} }
+@keyframes quizzy-bounce { 0%,100% {transform:translateY(0) scale(1)} 30% {transform:translateY(-21px) scale(1.04)} 60% {transform:translateY(0) scale(.98)} }
+@keyframes quizzy-oops { 0%,100% {transform:translateX(0) rotate(0)} 25% {transform:translateX(-5px) rotate(-4deg)} 75% {transform:translateX(5px) rotate(4deg)} }
+@keyframes quizzy-wiggle { 0%,100% {transform:rotate(0)} 30% {transform:rotate(-5deg)} 60% {transform:rotate(5deg)} }
+/* Positioning is an example, NOT a global layout rule: choose explicit containers. */
+.tf-quizzy-anchor { position:relative; isolation:isolate; }
+.tf-quizzy-anchor__mascot { position:absolute; z-index:2; bottom:-16px; right:-8px; }
+/* Avoid obstruction: QR itself needs a separate container with higher z-index/quiet zone. */
+@media (max-height: 800px) { .tf-quizzy--lobby {--quizzy-size:110px;} .tf-quizzy--transition {--quizzy-size:175px;} }
+@media (max-width: 720px) { .tf-quizzy--quiz { --quizzy-size:64px; } .tf-quizzy--lobby{--quizzy-size:90px;} }
+@media (prefers-reduced-motion: reduce) {
+  .tf-quizzy, .tf-quizzy--floating, .tf-quizzy--appear,
+  .tf-quizzy--celebrate, .tf-quizzy--oops, .tf-quizzy--attention {
+    animation: none !important; transition: none !important;
+  }
+}
+
+/* ---- Colocación en TriviaFriki (pantalla principal) ---- */
+.lobby .der-cab { position: relative; }
+#q-lobby { position: absolute; right: 1vh; top: 5.5vh; --quizzy-size: 12.5vh; z-index: 2; }
+#q-prep { --quizzy-size: 24vh; }
+.juego-cab .juego-meta { display: flex; align-items: center; gap: 1.2vh; }
+#q-preg { --quizzy-size: 9vh; margin: -1.5vh 0; }
+.juego .res-lado { position: relative; }
+#q-res { position: absolute; right: 1.6vh; top: -13vh; --quizzy-size: 14vh; }
+.ta-caja #q-tiempo { margin: 0 auto 1vh; --quizzy-size: 16vh; }
+.final-cuerpo { position: relative; }
+#q-final { position: absolute; left: 4vh; top: 2vh; --quizzy-size: 22vh; }
