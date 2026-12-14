@@ -77,12 +77,13 @@ async function datosConexion() {
 // ---------- Estado del juego ----------
 
 const COLORES = 4;
+const audioFallido = new Set(); // canciones que Spotify no pudo reproducir: no vuelven a salir
 const jugadores = new Map(); // id -> { id, nombre, puntos, conectado, socketId, ultimo }
 let banco = [];
 
 const juego = {
   fase: 'sala', // sala | preparados | pregunta | revelar | ranking | final
-  ajustes: { numPreguntas: 15, tiempo: 20, categorias: [], tipos: [] },
+  ajustes: { numPreguntas: 15, tiempo: 20, categorias: [], tipos: [], dificultades: [] },
   preguntas: [],
   indice: -1,
   actual: null, // { p, opciones, correcta, inicio, fin, respuestas: Map }
@@ -101,11 +102,13 @@ function barajar(lista) {
 function resumenBanco() {
   const porCategoria = {};
   const porTipo = {};
+  const porDificultad = {};
   for (const p of banco) {
+    porDificultad[p.dificultad || 2] = (porDificultad[p.dificultad || 2] || 0) + 1;
     porCategoria[p.categoria] = (porCategoria[p.categoria] || 0) + 1;
     porTipo[p.tipo] = (porTipo[p.tipo] || 0) + 1;
   }
-  return { total: banco.length, porCategoria, porTipo, imagenes: { ...imagenes.resumen(banco), progreso: progresoImagenes } };
+  return { total: banco.length, porCategoria, porTipo, porDificultad, imagenes: { ...imagenes.resumen(banco), progreso: progresoImagenes } };
 }
 
 function ranking() {
@@ -124,10 +127,16 @@ function empezarPartida(ajustes = {}) {
   const tiempo = Math.max(5, Math.min(60, Number(ajustes.tiempo) || juego.ajustes.tiempo));
   const categorias = Array.isArray(ajustes.categorias) ? ajustes.categorias : [];
   const tipos = Array.isArray(ajustes.tipos) ? ajustes.tipos : [];
-  juego.ajustes = { numPreguntas, tiempo, categorias, tipos };
+  const dificultades = Array.isArray(ajustes.dificultades) ? ajustes.dificultades.map(Number) : [];
+  juego.ajustes = { numPreguntas, tiempo, categorias, tipos, dificultades };
 
   const candidatas = banco.filter(
-    (p) => (p.tipo !== 'imagen' || imagenes.rutaImagen(p)) && (!categorias.length || categorias.includes(p.categoria)) && (!tipos.length || tipos.includes(p.tipo)),
+    (p) =>
+      (p.tipo !== 'imagen' || imagenes.rutaImagen(p)) &&
+      !audioFallido.has(p.id) &&
+      (!categorias.length || categorias.includes(p.categoria)) &&
+      (!tipos.length || tipos.includes(p.tipo)) &&
+      (!dificultades.length || dificultades.includes(p.dificultad || 2)),
   );
   if (!candidatas.length) return 'No hay preguntas con esos filtros.';
 
@@ -201,6 +210,28 @@ function responder(jugador, opcion) {
   } else {
     emitirTodo();
   }
+}
+
+// La canción no ha sonado: la pregunta no cuenta y pasamos a otra.
+function anularPregunta() {
+  if (juego.fase !== 'pregunta' && juego.fase !== 'preparados') return;
+  const a = juego.actual;
+  if (a) audioFallido.add(a.p.id);
+  // Intentamos meter otra pregunta en su lugar para no acortar la partida.
+  const usadas = new Set(juego.preguntas.map((p) => p.id));
+  const { categorias, tipos, dificultades } = juego.ajustes;
+  const repuesto = barajar(banco).find(
+    (p) =>
+      !usadas.has(p.id) && p.tipo !== 'audio' &&
+      (p.tipo !== 'imagen' || imagenes.rutaImagen(p)) &&
+      (!categorias.length || categorias.includes(p.categoria)) &&
+      (!tipos.length || tipos.includes(p.tipo)) &&
+      (!dificultades.length || dificultades.includes(p.dificultad || 2)),
+  );
+  if (repuesto) juego.preguntas[juego.indice] = repuesto;
+  else juego.preguntas.splice(juego.indice, 1);
+  juego.indice--;
+  siguientePregunta();
 }
 
 function revelar() {
@@ -372,6 +403,11 @@ io.on('connection', (socket) => {
     cb?.(guardarConfig(permitido));
   }));
   socket.on('host:sala', soloHost(() => volverASala()));
+  socket.on('host:audioFallido', soloHost((ids) => {
+    if (Array.isArray(ids)) ids.forEach((id) => audioFallido.add(String(id)));
+    else anularPregunta();
+    emitirTodo();
+  }));
   socket.on('host:expulsar', soloHost((id) => {
     const j = jugadores.get(id);
     if (!j) return;

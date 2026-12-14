@@ -144,12 +144,14 @@ window.ReproductorSpotify = (() => {
   const cache = JSON.parse(localStorage.getItem(CLAVE_CACHE) || '{}');
   async function resolver(busqueda) {
     if (cache[busqueda]) return cache[busqueda];
-    const r = await fetch(`https://api.spotify.com/v1/search?${new URLSearchParams({ q: busqueda, type: 'track', limit: '5' })}`, {
+    const r = await fetch(`https://api.spotify.com/v1/search?${new URLSearchParams({ q: busqueda, type: 'track', limit: '10', market: 'from_token' })}`, {
       headers: { Authorization: `Bearer ${await token()}` },
     });
     if (!r.ok) throw new Error(`Búsqueda en Spotify falló (${r.status})`);
     const d = await r.json();
-    const uri = d.tracks?.items?.[0]?.uri;
+    // Solo canciones que se pueden reproducir en tu país.
+    const items = (d.tracks?.items || []).filter((t) => t.is_playable !== false);
+    const uri = items[0]?.uri;
     if (!uri) throw new Error('Canción no encontrada en Spotify');
     cache[busqueda] = uri;
     localStorage.setItem(CLAVE_CACHE, JSON.stringify(cache));
@@ -174,7 +176,15 @@ window.ReproductorSpotify = (() => {
   }
 
   // Carga la canción en silencio y en pausa, para que luego arranque sin retraso.
-  async function preparar(id, inicioMs) {
+  let preparando = null;
+  function preparar(id, inicioMs) {
+    preparando = prepararYa(id, inicioMs).catch((e) => {
+      preparado = null;
+      throw e;
+    }).finally(() => { preparando = null; });
+    return preparando;
+  }
+  async function prepararYa(id, inicioMs) {
     const uri = normalizarUri(id);
     const dev = await conectar();
     await player.setVolume(0);
@@ -187,12 +197,18 @@ window.ReproductorSpotify = (() => {
   }
 
   async function reproducir(id, inicioMs, duracionMs) {
+    // Si la precarga sigue en marcha, la esperamos (máx. 4 s) para que no nos pause la canción.
+    if (preparando) await Promise.race([preparando.catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
     parar();
     const uri = normalizarUri(id);
     const dev = await conectar();
     await player.setVolume(1);
     if (preparado === `${uri}@${inicioMs}`) {
       await player.resume();
+      // Comprobamos que de verdad suena; si no, la pedimos de nuevo.
+      await new Promise((r) => setTimeout(r, 600));
+      const st = await player.getCurrentState();
+      if (!st || st.paused) await api(`/me/player/play?device_id=${dev}`, 'PUT', { uris: [uri], position_ms: inicioMs });
     } else {
       await api(`/me/player/play?device_id=${dev}`, 'PUT', { uris: [uri], position_ms: inicioMs });
     }

@@ -7,37 +7,70 @@
   <link rel="stylesheet" href="/estilo.css">
 </head>
 <body class="host">
+  <div class="fondo"><i></i><i></i><i></i></div>
 
   <!-- Sala de espera -->
   <section id="v-sala" class="pantalla oculto">
-    <header><div class="logo">Trivia<span>Friki</span></div><div id="info-banco"></div></header>
+    <header>
+      <div class="logo">Trivia<span>Friki</span></div>
+      <div class="estado-cabecera">
+        <span id="sp-pill" class="pill">🎵 Spotify</span>
+        <button class="boton fantasma mini oculto" id="sp-conectar">Conectar Spotify</button>
+        <button class="boton fantasma mini oculto" id="sp-salir" title="Desconectar Spotify">Desconectar</button>
+        <span class="pill" id="info-banco"></span>
+      </div>
+    </header>
+
     <div class="sala">
-      <div class="qr">
-        <img id="qr" alt="QR para unirse">
+      <div class="col-qr cristal">
+        <div class="qr"><img id="qr" alt="QR para unirse"></div>
         <div class="url" id="url"></div>
         <div class="ips" id="ips"></div>
+        <div class="jugadores">
+          <div class="num" id="num-jugadores">Esperando jugadores…</div>
+          <div class="chips" id="chips"></div>
+        </div>
       </div>
-      <div>
+
+      <div class="col-ajustes">
         <h1>¡Escanea y únete!</h1>
-        <div class="num" id="num-jugadores">Esperando jugadores…</div>
-        <div class="chips" id="chips"></div>
-        <div class="ajustes">
-          <label>Preguntas <input type="number" id="aj-num" min="1" max="200" value="15"></label>
-          <label>Segundos <input type="number" id="aj-tiempo" min="5" max="60" value="20"></label>
-          <fieldset id="aj-cat"><legend>Categorías</legend></fieldset>
-          <fieldset id="aj-tipo"><legend>Tipos</legend></fieldset>
+
+        <div class="grupo">
+          <div class="etiqueta">Preguntas</div>
+          <div class="fichas cuatro" id="sel-num">
+            <button data-v="5">5</button><button data-v="10">10</button><button data-v="15">15</button><button data-v="20">20</button>
+          </div>
         </div>
-        <div class="spotify" id="spotify">
-          <span>🎵 Spotify: <b id="sp-estado">…</b></span>
-          <input id="sp-client" class="oculto" placeholder="Pega aquí el Client ID">
-          <button class="boton secundario mini oculto" id="sp-guardar">Guardar</button>
-          <button class="boton secundario mini oculto" id="sp-conectar">Conectar</button>
-          <input id="sp-prueba" class="oculto" placeholder="Enlace de una canción para probar">
-          <button class="boton secundario mini oculto" id="sp-probar">▶ Probar</button>
-          <button class="boton secundario mini oculto" id="sp-comprobar">Comprobar canciones</button>
-          <button class="boton secundario mini oculto" id="sp-salir" title="Desconectar Spotify">✕</button>
+
+        <div class="grupo">
+          <div class="etiqueta">Tiempo</div>
+          <div class="fichas tres" id="sel-tiempo">
+            <button data-v="15"><b>⚡ Rápido</b><small>15 s</small></button>
+            <button data-v="20"><b>🎯 Normal</b><small>20 s</small></button>
+            <button data-v="25"><b>☕ Relajado</b><small>25 s</small></button>
+          </div>
         </div>
-        <button class="boton" id="btn-empezar">¡Empezar!</button>
+
+        <div class="grupo">
+          <div class="etiqueta">Dificultad</div>
+          <div class="fichas tres multi" id="sel-dif">
+            <button data-v="1"><b>🟢 Fácil</b><small id="n-dif-1"></small></button>
+            <button data-v="2"><b>🟡 Media</b><small id="n-dif-2"></small></button>
+            <button data-v="3"><b>🔴 Difícil</b><small id="n-dif-3"></small></button>
+          </div>
+        </div>
+
+        <div class="grupo">
+          <div class="etiqueta">Categorías</div>
+          <div class="fichas auto multi" id="sel-cat"></div>
+        </div>
+
+        <div class="grupo">
+          <div class="etiqueta">Tipo de pregunta</div>
+          <div class="fichas auto multi" id="sel-tipo"></div>
+        </div>
+
+        <button class="boton grande" id="btn-empezar">¡Empezar!</button>
         <div class="aviso" id="aviso"></div>
       </div>
     </div>
@@ -54,27 +87,22 @@
 
   <!-- Pregunta y revelación -->
   <section id="v-pregunta" class="pantalla oculto">
-    <header><div class="logo">Trivia<span>Friki</span></div><div id="preg-num"></div></header>
+    <header>
+      <div class="logo">Trivia<span>Friki</span></div>
+      <span class="pill" id="preg-num"></span>
+    </header>
     <div class="pregunta">
-      <div class="enunciado" id="preg-enun"></div>
+      <div class="enunciado cristal" id="preg-enun"></div>
       <div class="medio">
-        <div class="lateral">
-          <div class="reloj" id="reloj">20</div>
+        <div class="reloj"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="pista"/><circle cx="50" cy="50" r="44" class="progreso" id="reloj-arco"/></svg><span id="reloj-num">20</span></div>
+        <div class="foco">
+          <div id="preg-img-marco" class="marco-img oculto"><img id="preg-img" alt=""></div>
+          <div id="preg-ondas" class="ondas oculto"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
-        <img id="preg-img" class="oculto" alt="">
-        <div id="preg-ondas" class="ondas oculto"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="lateral">
-          <div class="contador"><b id="respondidas">0</b>respuestas</div>
-        </div>
+        <div class="contador cristal"><b id="respondidas">0</b><span>respuestas</span></div>
       </div>
-      <div class="barra"><div id="barra"></div></div>
       <div class="opciones" id="opciones"></div>
       <div class="solucion" id="solucion"></div>
-    </div>
-    <div class="pie">
-      <span class="ayuda">Espacio o Enter: siguiente</span>
-      <button class="boton secundario oculto" id="btn-reescuchar">▶ Volver a escuchar</button>
-      <button class="boton" id="btn-siguiente">Siguiente</button>
     </div>
   </section>
 
@@ -84,10 +112,6 @@
       <h1>Clasificación</h1>
       <ol id="lista-ranking"></ol>
     </div>
-    <div class="pie">
-      <span class="ayuda">Espacio o Enter: siguiente</span>
-      <button class="boton" id="btn-siguiente2">Siguiente pregunta</button>
-    </div>
   </section>
 
   <!-- Final -->
@@ -96,11 +120,16 @@
       <h1>🏆 ¡Fin de la partida! 🏆</h1>
       <div class="podio" id="podio"></div>
     </div>
-    <div class="pie">
-      <button class="boton" id="btn-sala">Volver a la sala</button>
-    </div>
   </section>
 
+  <!-- Barra de control, siempre a mano durante la partida -->
+  <div class="control oculto" id="control">
+    <button class="boton fantasma oculto" id="btn-reescuchar">🔁 Volver a escuchar</button>
+    <button class="boton fantasma" id="btn-sala" title="Terminar y volver a la sala">⏹ Sala</button>
+    <button class="boton siguiente" id="btn-siguiente">Siguiente ▶</button>
+  </div>
+
+  <div id="toast" class="toast oculto"></div>
   <div id="bloqueo" class="bloqueo oculto"></div>
 
   <script src="/socket.io/socket.io.js"></script>
