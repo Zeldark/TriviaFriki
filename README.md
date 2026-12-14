@@ -30,7 +30,17 @@ Se abre una ventana negra (no la cierres mientras jugáis) y, tras unos segundos
 
 **Windows**: si aparece un aviso del Firewall, marca **Redes privadas** y pulsa **Permitir**. Sin esto los móviles no podrán entrar.
 
-### 4. A jugar
+La primera vez que arranca, el juego descarga solo las imágenes de las preguntas (tarda unos minutos y necesita internet). Arriba a la derecha de la pantalla verás «imágenes 40/42» o similar. Las preguntas con imagen que aún no estén descargadas simplemente no salen.
+
+### 4. Conecta Spotify (para las preguntas de música)
+
+Hace falta una cuenta **Spotify Premium** y abrir la pantalla principal en **Chrome** o **Edge**.
+
+1. En la pantalla principal, junto a «Spotify», pulsa **Conectar** e inicia sesión.
+2. Pulsa **Comprobar canciones**: te dice cuántas canciones encuentra, sin enseñarte cuáles.
+3. Si quieres, pega el enlace de cualquier canción y pulsa **▶ Probar** para comprobar que suena.
+
+### 5. A jugar
 
 1. Pon el navegador a pantalla completa en la tele (tecla **F11** en Windows, **Ctrl+Cmd+F** en Mac).
 2. Cada jugador escanea el QR con la cámara del móvil. **Tienen que estar en la misma wifi que el PC.**

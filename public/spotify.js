@@ -139,6 +139,34 @@ window.ReproductorSpotify = (() => {
     }
   }
 
+  // Busca una canción por texto (p. ej. 'track:"Tank!" artist:Seatbelts') y recuerda el resultado.
+  const CLAVE_CACHE = 'triviafriki-spotify-cache';
+  const cache = JSON.parse(localStorage.getItem(CLAVE_CACHE) || '{}');
+  async function resolver(busqueda) {
+    if (cache[busqueda]) return cache[busqueda];
+    const r = await fetch(`https://api.spotify.com/v1/search?${new URLSearchParams({ q: busqueda, type: 'track', limit: '5' })}`, {
+      headers: { Authorization: `Bearer ${await token()}` },
+    });
+    if (!r.ok) throw new Error(`Búsqueda en Spotify falló (${r.status})`);
+    const d = await r.json();
+    const uri = d.tracks?.items?.[0]?.uri;
+    if (!uri) throw new Error('Canción no encontrada en Spotify');
+    cache[busqueda] = uri;
+    localStorage.setItem(CLAVE_CACHE, JSON.stringify(cache));
+    return uri;
+  }
+
+  // Comprueba muchas búsquedas sin enseñar nada: solo devuelve cuáles fallan.
+  async function comprobar(busquedas, alAvanzar) {
+    const fallos = [];
+    let hechas = 0;
+    for (const { id, buscar } of busquedas) {
+      try { await resolver(buscar); } catch (_) { fallos.push(id); }
+      alAvanzar?.(++hechas, busquedas.length);
+    }
+    return fallos;
+  }
+
   function normalizarUri(id) {
     if (id.startsWith('spotify:track:')) return id;
     const m = id.match(/track\/([A-Za-z0-9]+)/);
@@ -195,7 +223,7 @@ window.ReproductorSpotify = (() => {
   }
 
   return {
-    configurar, iniciarSesion, completarSesion, cerrarSesion, conectar,
+    configurar, resolver, comprobar, iniciarSesion, completarSesion, cerrarSesion, conectar,
     preparar, reproducir, parar, estado, alCambiar,
     activar: () => player?.activateElement?.(),
   };

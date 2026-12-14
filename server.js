@@ -10,6 +10,7 @@ const express = require('express');
 const { Server } = require('socket.io');
 const QRCode = require('qrcode');
 const { cargarPreguntas } = require('./lib/preguntas');
+const imagenes = require('./lib/imagenes');
 
 const PORT = Number(process.env.PORT) || 3000;
 // Por seguridad, solo el propio PC puede ser presentador (nadie desde el móvil).
@@ -104,7 +105,7 @@ function resumenBanco() {
     porCategoria[p.categoria] = (porCategoria[p.categoria] || 0) + 1;
     porTipo[p.tipo] = (porTipo[p.tipo] || 0) + 1;
   }
-  return { total: banco.length, porCategoria, porTipo };
+  return { total: banco.length, porCategoria, porTipo, imagenes: { ...imagenes.resumen(banco), progreso: progresoImagenes } };
 }
 
 function ranking() {
@@ -126,7 +127,7 @@ function empezarPartida(ajustes = {}) {
   juego.ajustes = { numPreguntas, tiempo, categorias, tipos };
 
   const candidatas = banco.filter(
-    (p) => (!categorias.length || categorias.includes(p.categoria)) && (!tipos.length || tipos.includes(p.tipo)),
+    (p) => (p.tipo !== 'imagen' || imagenes.rutaImagen(p)) && (!categorias.length || categorias.includes(p.categoria)) && (!tipos.length || tipos.includes(p.tipo)),
   );
   if (!candidatas.length) return 'No hay preguntas con esos filtros.';
 
@@ -257,7 +258,7 @@ function preguntaPublica(conRespuesta) {
     tipo: p.tipo,
     categoria: p.categoria,
     enunciado: p.enunciado,
-    imagen: p.imagen || null,
+    imagen: imagenes.rutaImagen(p),
     audio: p.audio || null,
     opciones: a.opciones,
     inicio: a.inicio,
@@ -378,6 +379,10 @@ io.on('connection', (socket) => {
     jugadores.delete(id);
     emitirTodo();
   }));
+  socket.on('host:busquedas', soloHost((cb) => {
+    cb?.(banco.filter((p) => p.audio?.buscar).map((p) => ({ id: p.id, buscar: p.audio.buscar })));
+  }));
+  socket.on('host:imagenes', soloHost(() => descargarImagenes()));
   socket.on('host:recargar', soloHost((cb) => {
     banco = cargarPreguntas();
     cb?.(resumenBanco());
@@ -419,9 +424,27 @@ io.on('connection', (socket) => {
   });
 });
 
+// ---------- Imágenes ----------
+
+let progresoImagenes = null;
+async function descargarImagenes() {
+  const r = imagenes.resumen(banco);
+  if (r.listas === r.total) return;
+  progresoImagenes = 'empezando…';
+  emitirTodo();
+  const fin = await imagenes.descargarFaltan(banco, (n, t) => {
+    progresoImagenes = `${n}/${t}`;
+    if (n % 3 === 0 || n === t) emitirTodo();
+  });
+  progresoImagenes = null;
+  if (fin.fallos.length) console.log(`  Imágenes que no se pudieron descargar: ${fin.fallos.join(', ')}`);
+  emitirTodo();
+}
+
 // ---------- Arranque ----------
 
 banco = cargarPreguntas();
+descargarImagenes().catch((e) => console.warn('  Aviso: no se pudieron descargar las imágenes:', e.message));
 
 server.listen(PORT, '0.0.0.0', async () => {
   const { url } = await datosConexion();
@@ -434,7 +457,7 @@ server.listen(PORT, '0.0.0.0', async () => {
   console.log(`     http://127.0.0.1:${PORT}/host`);
   console.log(`   Móviles (o escanear el QR de la pantalla):`);
   console.log(`     ${url}`);
-  console.log(`   Preguntas cargadas: ${r.total}`);
+  console.log(`   Preguntas cargadas: ${r.total} (imágenes listas: ${r.imagenes.listas}/${r.imagenes.total})`);
   console.log('   Para parar el juego: cierra esta ventana o pulsa Ctrl+C');
   console.log('');
   if (process.env.ABRIR === '1') abrirNavegador(`http://127.0.0.1:${PORT}/host`);

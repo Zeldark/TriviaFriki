@@ -84,7 +84,11 @@ function pintarSala() {
     .map((j) => `<span class="chip ${j.conectado ? '' : 'desconectado'}">${esc(j.nombre)}<button data-id="${esc(j.id)}" title="Echar">✕</button></span>`)
     .join('');
   $('chips').querySelectorAll('button').forEach((b) => (b.onclick = () => socket.emit('host:expulsar', b.dataset.id)));
-  $('info-banco').textContent = `${e.banco.total} preguntas en el banco`;
+  const im = e.banco.imagenes;
+  $('info-banco').innerHTML = `${e.banco.total} preguntas en el banco` +
+    (im.total ? ` · imágenes ${im.listas}/${im.total}` + (im.progreso ? ` (descargando ${esc(im.progreso)})` : im.listas < im.total ? ' <button class="boton secundario mini" id="btn-imagenes">Descargar</button>' : ' ✔') : '');
+  const bi = $('btn-imagenes');
+  if (bi) bi.onclick = () => socket.emit('host:imagenes');
 
   if (!ajustesIniciados) {
     ajustesIniciados = true;
@@ -239,6 +243,7 @@ ReproductorSpotify.alCambiar((st) => {
   $('sp-conectar').classList.toggle('oculto', st !== 'desconectado');
   $('sp-prueba').classList.toggle('oculto', st !== 'listo');
   $('sp-probar').classList.toggle('oculto', st !== 'listo');
+  $('sp-comprobar').classList.toggle('oculto', st !== 'listo');
   $('sp-salir').classList.toggle('oculto', st === 'sin-config' || st === 'desconectado');
 });
 
@@ -250,6 +255,14 @@ $('sp-guardar').onclick = () => {
   socket.emit('host:config', { spotifyClientId: id }, (cfg) => ReproductorSpotify.configurar(cfg.spotifyClientId));
 };
 $('sp-conectar').onclick = () => ReproductorSpotify.iniciarSesion().catch((e) => ($('aviso').textContent = e.message));
+$('sp-comprobar').onclick = () => {
+  socket.emit('host:busquedas', async (lista) => {
+    const fallos = await ReproductorSpotify.comprobar(lista, (n, t) => ($('aviso').textContent = `Comprobando canciones… ${n}/${t}`));
+    $('aviso').textContent = fallos.length
+      ? `${lista.length - fallos.length}/${lista.length} canciones encontradas. Fallan: ${fallos.join(', ')}`
+      : `✔ Las ${lista.length} canciones están en Spotify.`;
+  });
+};
 $('sp-salir').onclick = () => ReproductorSpotify.cerrarSesion();
 $('sp-probar').onclick = async () => {
   const enlace = $('sp-prueba').value.trim();

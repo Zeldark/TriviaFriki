@@ -21,9 +21,10 @@ window.Reproductor = (() => {
     const inicio = (audio.inicioMs || 0) / 1000;
     const duracion = audio.duracionMs || 15000;
 
-    if (audio.spotify) {
+    if (audio.spotify || audio.buscar) {
       if (!window.ReproductorSpotify) throw new Error('Spotify no está configurado todavía.');
-      return window.ReproductorSpotify.reproducir(audio.spotify, audio.inicioMs || 0, duracion);
+      const id = audio.spotify || (await window.ReproductorSpotify.resolver(audio.buscar));
+      return window.ReproductorSpotify.reproducir(id, audio.inicioMs || 0, duracion);
     }
 
     elemento = new Audio(audio.archivo);
@@ -39,8 +40,13 @@ window.Reproductor = (() => {
 
   // Se llama durante la cuenta atrás: deja la canción cargada para que suene al instante.
   async function preparar(audio) {
-    if (audio?.spotify && window.ReproductorSpotify) {
-      return window.ReproductorSpotify.preparar(audio.spotify, audio.inicioMs || 0).catch((e) => console.warn('No se pudo precargar:', e.message));
+    if ((audio?.spotify || audio?.buscar) && window.ReproductorSpotify) {
+      try {
+        const id = audio.spotify || (await window.ReproductorSpotify.resolver(audio.buscar));
+        await window.ReproductorSpotify.preparar(id, audio.inicioMs || 0);
+      } catch (e) {
+        console.warn('No se pudo precargar:', e.message);
+      }
     }
   }
 
