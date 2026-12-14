@@ -210,3 +210,35 @@ body.jugador { min-height: 100dvh; display: flex; flex-direction: column; user-s
 @keyframes sube { from { height: 0; } }
 @keyframes onda { 0%, 100% { height: 25%; } 50% { height: 100%; } }
 .jugador.acierto .grande, .jugador.fallo .grande { background: white; border-radius: 50%; width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; font-size: 64px; box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5); animation: aparece 0.4s cubic-bezier(.2, 1.4, .4, 1); }
+
+/* Resultado: respuesta correcta en grande + clasificación */
+.resultado { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 3vw; padding-top: 2vh; }
+.res-centro { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; text-align: center; min-height: 0; }
+.res-etiqueta { font-size: 3vh; color: var(--suave); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; animation: entra 0.4s ease-out both; }
+.res-carta {
+  display: flex; align-items: center; gap: 3vh; padding: 4vh 6vh; border-radius: 32px; max-width: 100%;
+  font-size: 7.5vh; font-weight: 900; letter-spacing: -0.02em; line-height: 1.05;
+  background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 60%, black));
+  box-shadow: 0 0 0 0.6vh rgba(255, 255, 255, 0.9), 0 30px 120px -20px var(--c);
+  animation: revela 0.9s cubic-bezier(.2, 1.5, .35, 1) both;
+}
+.res-carta .forma { font-size: 6vh; width: 11vh; height: 11vh; flex-shrink: 0; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.2); }
+.res-img { max-height: 22vh; max-width: 60%; border-radius: 16px; background: #f4f0ff; padding: 1vh; animation: entra 0.5s 0.5s ease-out both; }
+.res-sol { font-size: 2.8vh; color: var(--acento); min-height: 0; }
+.res-votos { font-size: 3.2vh; font-weight: 800; animation: entra 0.5s 0.7s ease-out both; }
+.res-botones { display: flex; gap: 1.6vh; align-items: center; animation: entra 0.5s 0.9s ease-out both; }
+.res-botones .boton.grande { font-size: 3.4vh; padding: 1.8vh 5vh; margin: 0; }
+.res-lado { padding: 3vh; display: flex; flex-direction: column; min-height: 0; align-self: center; max-height: 100%; animation: entraLado 0.6s 0.3s ease-out both; }
+.res-lado h2 { margin: 0 0 1.6vh; font-size: 3.6vh; letter-spacing: -0.02em; }
+.res-lado ol { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.res-lado li { display: flex; align-items: center; gap: 1.4vh; padding: 1.2vh 1.6vh; margin-bottom: 0.9vh; border-radius: 14px; background: rgba(255, 255, 255, 0.05); font-size: 2.8vh; font-weight: 800; animation: entra 0.4s ease-out both; border-left: 0.6vh solid transparent; }
+.res-lado li.acerto { border-left-color: var(--ok); }
+.res-lado li.fallo { border-left-color: rgba(255, 77, 109, 0.6); }
+.res-lado li .pos { width: 4.5vh; text-align: center; color: var(--acento); }
+.res-lado li .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.res-lado li .sube { color: var(--ok); font-size: 2vh; }
+.res-lado li .baja { color: var(--rojo); font-size: 2vh; }
+.res-lado li .delta { color: var(--ok); font-size: 2.1vh; min-width: 7vh; text-align: right; }
+.res-lado li .pts { min-width: 9vh; text-align: right; }
+@keyframes revela { 0% { opacity: 0; transform: scale(0.3) rotate(-6deg); } 60% { opacity: 1; transform: scale(1.08) rotate(1deg); } 100% { transform: none; } }
+@keyframes entraLado { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }

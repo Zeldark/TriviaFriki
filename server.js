@@ -256,8 +256,8 @@ function avanzar() {
       juego.actual = null;
       return emitirTodo();
     }
-    juego.fase = 'ranking';
-    return emitirTodo();
+    // La clasificación ya se ve junto a la respuesta: pasamos directamente a la siguiente.
+    return siguientePregunta();
   }
   if (juego.fase === 'ranking') return siguientePregunta();
 }

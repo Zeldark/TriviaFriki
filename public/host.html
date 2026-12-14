@@ -106,6 +106,31 @@
     </div>
   </section>
 
+  <!-- Respuesta correcta + clasificación -->
+  <section id="v-resultado" class="pantalla oculto">
+    <header>
+      <div class="logo">Trivia<span>Friki</span></div>
+      <span class="pill" id="res-num"></span>
+    </header>
+    <div class="resultado">
+      <div class="res-centro">
+        <div class="res-etiqueta">La respuesta correcta era…</div>
+        <div class="res-carta" id="res-carta"><span class="forma"></span><span class="txt" id="res-texto"></span></div>
+        <img id="res-img" class="res-img oculto" alt="">
+        <div class="res-sol" id="res-sol"></div>
+        <div class="res-votos" id="res-votos"></div>
+        <div class="res-botones">
+          <button class="boton fantasma oculto" id="btn-reescuchar2">🔁 Volver a escuchar</button>
+          <button class="boton grande" id="btn-sig-res">Siguiente pregunta ▶</button>
+        </div>
+      </div>
+      <div class="res-lado cristal">
+        <h2>Clasificación</h2>
+        <ol id="res-ranking"></ol>
+      </div>
+    </div>
+  </section>
+
   <!-- Ranking entre preguntas -->
   <section id="v-ranking" class="pantalla oculto">
     <div class="ranking">

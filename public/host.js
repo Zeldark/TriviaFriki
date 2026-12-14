@@ -1,7 +1,7 @@
 // Pantalla principal (la tele).
 const socket = io();
 const $ = (id) => document.getElementById(id);
-const vistas = ['sala', 'preparados', 'pregunta', 'ranking', 'final'];
+const vistas = ['sala', 'preparados', 'pregunta', 'resultado', 'ranking', 'final'];
 
 const NOMBRES_CAT = { anime: '🎌 Anime', videojuegos: '🎮 Videojuegos', series: '📺 Series', peliculas: '🎬 Películas', prueba: '🧪 Prueba' };
 const NOMBRES_TIPO = { audio: '🎵 Música', imagen: '🖼️ Imágenes', texto: '🧠 Texto' };
@@ -83,20 +83,23 @@ function pintar(anterior) {
     pintarSala();
   } else if (e.fase === 'preparados') {
     pintarPreparados();
-  } else if (e.fase === 'pregunta' || e.fase === 'revelar') {
+  } else if (e.fase === 'pregunta') {
     pintarPregunta(anterior);
+  } else if (e.fase === 'revelar') {
+    pintarPregunta(anterior);
+    pintarResultado(anterior);
   } else if (e.fase === 'ranking') {
     pintarRanking();
   } else if (e.fase === 'final') {
     pintarFinal();
   }
   pintarControl();
-  mostrar(e.fase === 'revelar' ? 'pregunta' : e.fase);
+  mostrar(e.fase === 'revelar' ? 'resultado' : e.fase);
 }
 
 function pintarControl() {
   const f = estado.fase;
-  const visible = ['pregunta', 'revelar', 'ranking', 'final'].includes(f);
+  const visible = ['pregunta', 'ranking', 'final'].includes(f);
   $('control').classList.toggle('oculto', !visible);
   const p = estado.pregunta;
   const textos = {
@@ -283,6 +286,42 @@ async function sonar(audio, primeraVez) {
     }
   }
 }
+
+function pintarResultado(anterior) {
+  const p = estado.pregunta;
+  const nueva = !anterior || anterior.fase !== 'revelar';
+  const ultima = p.numero === p.total;
+  $('res-num').textContent = `${NOMBRES_CAT[p.categoria] || p.categoria} · ${p.numero} / ${p.total}`;
+  const carta = $('res-carta');
+  carta.className = `res-carta op${p.correcta}`;
+  $('res-texto').textContent = p.opciones[p.correcta];
+  if (nueva) { carta.style.animation = 'none'; void carta.offsetWidth; carta.style.animation = ''; }
+  if (p.imagen) { $('res-img').src = p.imagen; $('res-img').classList.remove('oculto'); } else $('res-img').classList.add('oculto');
+  $('res-sol').textContent = p.solucion || '';
+  const total = p.votos.reduce((a, b) => a + b, 0);
+  const acertaron = p.votos[p.correcta];
+  $('res-votos').textContent = total
+    ? (acertaron === 0 ? '😱 ¡Nadie ha acertado!' : acertaron === total ? '🎉 ¡Habéis acertado todos!' : `✅ ${acertaron} de ${total} acertaron`)
+    : '😴 Nadie ha respondido';
+  $('btn-sig-res').textContent = ultima ? 'Ver resultados 🏆' : 'Siguiente pregunta ▶';
+  $('btn-reescuchar2').classList.toggle('oculto', p.tipo !== 'audio');
+
+  // Clasificación con subidas y bajadas respecto a antes de esta pregunta.
+  const antes = [...estado.jugadores]
+    .map((j) => ({ id: j.id, pts: j.puntos - (j.ultimo?.puntos || 0), nombre: j.nombre }))
+    .sort((a, b) => b.pts - a.pts || a.nombre.localeCompare(b.nombre));
+  const posAntes = new Map(antes.map((j, i) => [j.id, i + 1]));
+  $('res-ranking').innerHTML = estado.jugadores.slice(0, 10).map((j, i) => {
+    const cambio = (posAntes.get(j.id) || j.posicion) - j.posicion;
+    const flecha = cambio > 0 ? `<span class="sube">▲${cambio}</span>` : cambio < 0 ? `<span class="baja">▼${-cambio}</span>` : '';
+    const medalla = ['🥇', '🥈', '🥉'][j.posicion - 1] || j.posicion;
+    const ok = j.ultimo?.acierto ? 'acerto' : 'fallo';
+    return `<li class="${ok}" style="animation-delay:${0.6 + i * 0.07}s"><span class="pos">${medalla}</span><span class="nom">${esc(j.nombre)}</span>${flecha}<span class="delta">${j.ultimo?.puntos ? '+' + j.ultimo.puntos : ''}</span><span class="pts">${j.puntos}</span></li>`;
+  }).join('');
+}
+
+$('btn-sig-res').onclick = () => siguiente();
+$('btn-reescuchar2').onclick = () => estado?.pregunta?.audio && sonar(estado.pregunta.audio, false);
 
 $('btn-reescuchar').onclick = () => estado?.pregunta?.audio && sonar(estado.pregunta.audio, false);
 
