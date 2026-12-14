@@ -3,6 +3,7 @@
 // y los móviles se conectan por la wifi escaneando el QR.
 
 const path = require('path');
+const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const crypto = require('crypto');
@@ -125,11 +126,28 @@ function limpiarTemporizador() {
   juego.temporizador = null;
 }
 
+// Historial de preguntas ya jugadas, guardado en disco para que sobreviva a reinicios:
+// salen primero las que nunca han salido y, después, las que salieron hace más partidas.
+const RUTA_HISTORIAL = path.join(__dirname, 'historial.json');
+let historial = { partida: 0, usadas: {} };
+try { historial = JSON.parse(fs.readFileSync(RUTA_HISTORIAL, 'utf8')); } catch {}
+function guardarHistorial() {
+  try { fs.writeFileSync(RUTA_HISTORIAL, JSON.stringify(historial)); } catch {}
+}
+function marcarUsadas(preguntas) {
+  for (const p of preguntas) historial.usadas[p.id] = historial.partida;
+  guardarHistorial();
+}
+function menosUsadasPrimero(lista) {
+  const u = (p) => historial.usadas[p.id] ?? -1;
+  return barajar(lista).sort((a, b) => u(a) - u(b));
+}
+
 // Reparte la partida a partes iguales entre los tipos disponibles (texto, imagen, audio),
 // para que no salgan casi todas de texto solo porque hay más en el banco.
 function repartirPorTipo(candidatas, n) {
   const grupos = {};
-  for (const p of barajar(candidatas)) (grupos[p.tipo] ||= []).push(p);
+  for (const p of menosUsadasPrimero(candidatas)) (grupos[p.tipo] ||= []).push(p);
   const listas = barajar(Object.values(grupos));
   const elegidas = [];
   while (elegidas.length < n && listas.some((l) => l.length)) {
@@ -158,7 +176,9 @@ function empezarPartida(ajustes = {}) {
 
   // Quien se desconectó en la sala no entra en la partida.
   for (const [id, j] of jugadores) if (!j.conectado) jugadores.delete(id);
+  historial.partida++;
   juego.preguntas = repartirPorTipo(candidatas, numPreguntas);
+  marcarUsadas(juego.preguntas);
   juego.indice = -1;
   for (const j of jugadores.values()) {
     j.puntos = 0;
@@ -236,7 +256,7 @@ function anularPregunta() {
   // Intentamos meter otra pregunta en su lugar para no acortar la partida.
   const usadas = new Set(juego.preguntas.map((p) => p.id));
   const { categorias, tipos, dificultades } = juego.ajustes;
-  const repuesto = barajar(banco).find(
+  const repuesto = menosUsadasPrimero(banco).find(
     (p) =>
       !usadas.has(p.id) && p.tipo !== 'audio' &&
       (p.tipo !== 'imagen' || imagenes.rutaImagen(p)) &&
@@ -244,7 +264,7 @@ function anularPregunta() {
       (!tipos.length || tipos.includes(p.tipo)) &&
       (!dificultades.length || dificultades.includes(p.dificultad || 2)),
   );
-  if (repuesto) juego.preguntas[juego.indice] = repuesto;
+  if (repuesto) { juego.preguntas[juego.indice] = repuesto; marcarUsadas([repuesto]); }
   else juego.preguntas.splice(juego.indice, 1);
   juego.indice--;
   siguientePregunta();
