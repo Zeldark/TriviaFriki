@@ -142,6 +142,21 @@ window.ReproductorSpotify = (() => {
   // Busca una canción por texto (p. ej. 'track:"Tank!" artist:Seatbelts') y recuerda el resultado.
   const CLAVE_CACHE = 'triviafriki-spotify-cache';
   const cache = JSON.parse(localStorage.getItem(CLAVE_CACHE) || '{}');
+  const CLAVE_DUR = 'triviafriki-spotify-duraciones';
+  const duraciones = JSON.parse(localStorage.getItem(CLAVE_DUR) || '{}');
+  // Si la canción es más corta que inicio + fragmento, empezamos antes para que suene entera.
+  async function inicioSeguro(uri, inicioMs, duracionMs) {
+    if (!inicioMs) return 0;
+    if (!duraciones[uri]) {
+      try {
+        const r = await fetch(`https://api.spotify.com/v1/tracks/${uri.split(':').pop()}`, { headers: { Authorization: `Bearer ${await token()}` } });
+        if (r.ok) { duraciones[uri] = (await r.json()).duration_ms; localStorage.setItem(CLAVE_DUR, JSON.stringify(duraciones)); }
+      } catch (_) {}
+    }
+    const d = duraciones[uri];
+    return d && inicioMs + duracionMs > d ? Math.max(0, d - duracionMs - 2000) : inicioMs;
+  }
+
   async function resolver(busqueda) {
     if (cache[busqueda]) return cache[busqueda];
     const r = await fetch(`https://api.spotify.com/v1/search?${new URLSearchParams({ q: busqueda, type: 'track', limit: '10', market: 'from_token' })}`, {
@@ -153,6 +168,8 @@ window.ReproductorSpotify = (() => {
     const items = (d.tracks?.items || []).filter((t) => t.is_playable !== false);
     const uri = items[0]?.uri;
     if (!uri) throw new Error('Canción no encontrada en Spotify');
+    duraciones[uri] = items[0].duration_ms;
+    localStorage.setItem(CLAVE_DUR, JSON.stringify(duraciones));
     cache[busqueda] = uri;
     localStorage.setItem(CLAVE_CACHE, JSON.stringify(cache));
     return uri;
@@ -186,6 +203,7 @@ window.ReproductorSpotify = (() => {
   }
   async function prepararYa(id, inicioMs) {
     const uri = normalizarUri(id);
+    inicioMs = await inicioSeguro(uri, inicioMs, 15000);
     const dev = await conectar();
     await player.setVolume(0);
     await api(`/me/player/play?device_id=${dev}`, 'PUT', { uris: [uri], position_ms: inicioMs });
@@ -201,6 +219,7 @@ window.ReproductorSpotify = (() => {
     if (preparando) await Promise.race([preparando.catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
     parar();
     const uri = normalizarUri(id);
+    inicioMs = await inicioSeguro(uri, inicioMs, duracionMs);
     const dev = await conectar();
     await player.setVolume(1);
     if (preparado === `${uri}@${inicioMs}`) {
