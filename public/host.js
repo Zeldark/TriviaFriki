@@ -279,7 +279,7 @@ function pintarPreparados() {
     $('prep-cuenta').textContent = '3';
     ultimaPreparada = p.numero;
     Reproductor.parar();
-    if (p.audio) Reproductor.preparar(p.audio);
+    if (p.audio) Reproductor.preparar(fragmento(p.audio));
   }
   // Precargamos la imagen para que aparezca al instante.
   if (p.imagen) new Image().src = p.imagen;
@@ -340,10 +340,16 @@ function pintarPregunta(anterior) {
   }
 }
 
+// Suena un trozo del medio de la canción (desde el segundo 30, o antes si es corta)
+// que dura lo mismo que el tiempo de respuesta elegido.
+function fragmento(audio) {
+  return { ...audio, inicioMs: Math.max(audio.inicioMs || 0, 30000), duracionMs: (pref.tiempo || 20) * 1000 };
+}
+
 async function sonar(audio, primeraVez) {
   $('preg-ondas').classList.remove('parado');
   try {
-    await Reproductor.reproducir(audio);
+    await Reproductor.reproducir(fragmento(audio));
   } catch (err) {
     console.error(err);
     $('preg-ondas').classList.add('parado');

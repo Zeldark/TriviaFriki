@@ -194,16 +194,16 @@ window.ReproductorSpotify = (() => {
 
   // Carga la canción en silencio y en pausa, para que luego arranque sin retraso.
   let preparando = null;
-  function preparar(id, inicioMs) {
-    preparando = prepararYa(id, inicioMs).catch((e) => {
+  function preparar(id, inicioMs, duracionMs = 15000) {
+    preparando = prepararYa(id, inicioMs, duracionMs).catch((e) => {
       preparado = null;
       throw e;
     }).finally(() => { preparando = null; });
     return preparando;
   }
-  async function prepararYa(id, inicioMs) {
+  async function prepararYa(id, inicioMs, duracionMs) {
     const uri = normalizarUri(id);
-    inicioMs = await inicioSeguro(uri, inicioMs, 15000);
+    inicioMs = await inicioSeguro(uri, inicioMs, duracionMs);
     const dev = await conectar();
     await player.setVolume(0);
     await api(`/me/player/play?device_id=${dev}`, 'PUT', { uris: [uri], position_ms: inicioMs });

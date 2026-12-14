@@ -43,7 +43,7 @@ window.Reproductor = (() => {
     if ((audio?.spotify || audio?.buscar) && window.ReproductorSpotify) {
       try {
         const id = audio.spotify || (await window.ReproductorSpotify.resolver(audio.buscar));
-        await window.ReproductorSpotify.preparar(id, audio.inicioMs || 0);
+        await window.ReproductorSpotify.preparar(id, audio.inicioMs || 0, audio.duracionMs || 15000);
       } catch (e) {
         console.warn('No se pudo precargar:', e.message);
       }
