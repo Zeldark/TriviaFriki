@@ -14,39 +14,43 @@
 
   <!-- Sala de espera -->
   <section id="v-sala" class="pantalla oculto lobby">
-    <header class="lobby-cab">
+    <div class="lobby-izq">
       <img class="logo-img lobby-logo" data-ico="logo" alt="TriviaFriki">
-      <h1 class="lobby-titulo"><span>¡Escanea y únete!</span></h1>
-      <div class="estado-cabecera">
-        <span id="sp-pill" class="pill">Spotify</span>
-        <button class="boton fantasma mini oculto" id="sp-conectar">Conectar Spotify</button>
-        <button class="boton fantasma mini oculto" id="sp-salir" title="Desconectar Spotify">Desconectar</button>
-        <span class="pill info" id="info-banco"></span>
-      </div>
-    </header>
-
-    <div class="sala">
-      <div class="col-qr maquina">
-        <div class="maquina-pantalla">
+      <div class="maquina">
+        <div class="maq-marquesina"><span>¡Únete a la partida!</span></div>
+        <div class="maq-pantalla">
           <div class="qr"><img id="qr" alt="QR para unirse"></div>
           <div class="url" id="url"></div>
-          <div class="ips" id="ips"></div>
+          <img class="mascota m1" src="/img/mascota-1.webp" alt="" aria-hidden="true">
+          <img class="mascota m2" src="/img/mascota-2.webp" alt="" aria-hidden="true">
         </div>
-        <div class="jugadores">
+        <div class="ips" id="ips"></div>
+        <div class="maq-jugadores">
           <div class="num" id="num-jugadores">Esperando jugadores…</div>
           <div class="chips" id="chips"></div>
         </div>
-        <div class="tema-mini" id="sel-tema" aria-label="Estilo visual"></div>
+      </div>
+    </div>
+
+    <div class="lobby-der">
+      <div class="der-cab">
+        <div class="estado-cabecera">
+          <span id="sp-pill" class="pill">Spotify</span>
+          <button class="boton mini oculto" id="sp-conectar">Conectar Spotify</button>
+          <button class="boton mini oculto" id="sp-salir" title="Desconectar Spotify">Desconectar</button>
+          <span class="pill info" id="info-banco"></span>
+          <button class="pill estilo" id="sel-tema" title="Cambiar el estilo visual"></button>
+        </div>
+        <h1 class="lobby-titulo"><span>¡Escanea y únete!</span></h1>
       </div>
 
-      <div class="col-ajustes">
+      <div class="ajustes">
         <div class="grupo">
           <div class="etiqueta"><img class="ico" data-ico="texto" alt="">Preguntas</div>
           <div class="fichas cuatro" id="sel-num">
             <button data-v="5">5</button><button data-v="10">10</button><button data-v="15">15</button><button data-v="20">20</button>
           </div>
         </div>
-
         <div class="grupo">
           <div class="etiqueta"><img class="ico" data-ico="crono" alt="">Tiempo</div>
           <div class="fichas tres" id="sel-tiempo">
@@ -55,7 +59,6 @@
             <button data-v="25"><b>☕ Relajado</b><small>25 s</small></button>
           </div>
         </div>
-
         <div class="grupo">
           <div class="etiqueta"><img class="ico" data-ico="dif3" alt="">Dificultad</div>
           <div class="fichas tres multi" id="sel-dif">
@@ -64,18 +67,18 @@
             <button data-v="3"><b><img class="ico" data-ico="dif3" alt="">Difícil</b><small id="n-dif-3"></small></button>
           </div>
         </div>
-
         <div class="grupo">
           <div class="etiqueta"><img class="ico" data-ico="peliculas" alt="">Categorías</div>
           <div class="fichas auto multi" id="sel-cat"></div>
         </div>
-
         <div class="grupo">
-          <div class="etiqueta"><img class="ico" data-ico="musica" alt="">Tipo de pregunta</div>
+          <div class="etiqueta"><img class="ico" data-ico="musica" alt="">Tipo</div>
           <div class="fichas auto multi" id="sel-tipo"></div>
         </div>
+      </div>
 
-        <button class="boton grande empezar" id="btn-empezar"><span class="play">▶</span>¡Empezar!</button>
+      <div class="empezar-zona">
+        <button class="boton empezar" id="btn-empezar"><span class="play">▶</span><span class="txt">¡Empezar!</span></button>
         <div class="aviso" id="aviso"></div>
       </div>
     </div>

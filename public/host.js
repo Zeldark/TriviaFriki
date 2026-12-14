@@ -183,11 +183,14 @@ function pintarFichasDinamicas() {
 }
 
 function pintarTemas() {
-  $('sel-tema').innerHTML = Object.entries(TEMAS)
-    .map(([k, n]) => `<button data-v="${k}" title="Estilo: ${n}"><img src="${rutaIco('logo', k)}" alt="${n}"></button>`).join('');
-  const marcar = () => $('sel-tema').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.classList.toggle('activa', b.dataset.v === TEMA)));
-  $('sel-tema').querySelectorAll('button').forEach((b) => (b.onclick = () => { aplicarTema(b.dataset.v); socket.emit('host:tema', TEMA); marcar(); }));
-  marcar();
+  const b = $('sel-tema');
+  b.innerHTML = `<span aria-hidden="true">🎨</span> Estilo: ${TEMAS[TEMA]}`;
+  b.onclick = () => {
+    const ks = Object.keys(TEMAS);
+    aplicarTema(ks[(ks.indexOf(TEMA) + 1) % ks.length]);
+    socket.emit('host:tema', TEMA);
+    pintarTemas();
+  };
 }
 pintarTemas();
 
@@ -196,10 +199,12 @@ function pintarSala() {
   const conectados = e.jugadores.filter((j) => j.conectado);
   const n = conectados.length;
   $('num-jugadores').innerHTML = ico('jugadores') + (n ? `${n} jugador${n === 1 ? '' : 'es'} dentro` : 'Esperando jugadores…');
+  const vistos = pintarSala.vistos || (pintarSala.vistos = new Set());
   $('chips').innerHTML = e.jugadores
-    .map((j, i) => `<span class="chip ${j.conectado ? '' : 'desconectado'}" style="--h:${(i * 67 + 300) % 360}"><i class="av">${esc([...j.nombre][0] || '?').toUpperCase()}</i><span class="nom">${esc(j.nombre)}</span><button data-id="${esc(j.id)}" title="Echar a ${esc(j.nombre)}" aria-label="Echar a ${esc(j.nombre)}">✕</button></span>`)
+    .map((j, i) => `<span class="chip ${j.conectado ? '' : 'desconectado'} ${vistos.has(j.id) ? '' : 'nuevo'}" style="--h:${(i * 67 + 300) % 360}"><i class="av">${esc([...j.nombre][0] || '?').toUpperCase()}</i><span class="nom">${esc(j.nombre)}</span><button data-id="${esc(j.id)}" title="Echar a ${esc(j.nombre)}" aria-label="Echar a ${esc(j.nombre)}">✕</button></span>`)
     .join('');
   $('chips').querySelectorAll('button').forEach((b) => (b.onclick = () => socket.emit('host:expulsar', b.dataset.id)));
+  e.jugadores.forEach((j) => vistos.add(j.id));
 
   const im = e.banco.imagenes;
   $('info-banco').textContent = `📚 ${e.banco.total} preguntas` + (im.total && im.listas < im.total ? ` · imágenes ${im.listas}/${im.total}` : '');
@@ -209,6 +214,8 @@ function pintarSala() {
     pintarFichasDinamicas();
   }
   $('btn-empezar').disabled = n === 0;
+  $('btn-empezar').querySelector('.txt').textContent = n === 0 ? 'Esperando jugadores…' : '¡Empezar!';
+  $('btn-empezar').querySelector('.play').textContent = n === 0 ? '⏳' : '▶';
 }
 
 $('btn-empezar').onclick = () => {
