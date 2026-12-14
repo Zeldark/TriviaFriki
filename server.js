@@ -1,0 +1,419 @@
+// TriviaFriki: servidor del juego.
+// El PC que lo ejecuta es la pantalla principal (http://localhost:3000/host)
+// y los móviles se conectan por la wifi escaneando el QR.
+
+const path = require('path');
+const http = require('http');
+const os = require('os');
+const crypto = require('crypto');
+const express = require('express');
+const { Server } = require('socket.io');
+const QRCode = require('qrcode');
+const { cargarPreguntas } = require('./lib/preguntas');
+
+const PORT = Number(process.env.PORT) || 3000;
+// Por seguridad, solo el propio PC puede ser presentador (nadie desde el móvil).
+const HOST_DESDE_CUALQUIER_SITIO = process.env.HOST_ANYWHERE === '1';
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/media', express.static(path.join(__dirname, 'media')));
+app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'play.html')));
+app.get('/host', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'host.html')));
+
+// ---------- Red local y QR ----------
+
+function ipsLocales() {
+  const ips = [];
+  for (const [nombre, lista] of Object.entries(os.networkInterfaces())) {
+    for (const i of lista || []) {
+      if (i.family === 'IPv4' && !i.internal) ips.push({ nombre, ip: i.address });
+    }
+  }
+  // Las redes domésticas típicas primero.
+  const prioridad = (ip) => (ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : ip.startsWith('172.') ? 2 : 3);
+  return ips.sort((a, b) => prioridad(a.ip) - prioridad(b.ip));
+}
+
+let ipElegida = null;
+
+async function datosConexion() {
+  const ips = ipsLocales();
+  if (!ipElegida || !ips.some((x) => x.ip === ipElegida)) ipElegida = ips[0]?.ip || 'localhost';
+  const url = process.env.PUBLIC_URL || `http://${ipElegida}:${PORT}/`;
+  const qr = await QRCode.toDataURL(url, { margin: 1, width: 600 });
+  return { url, qr, ips, ipElegida };
+}
+
+// ---------- Estado del juego ----------
+
+const COLORES = 4;
+const jugadores = new Map(); // id -> { id, nombre, puntos, conectado, socketId, ultimo }
+let banco = [];
+
+const juego = {
+  fase: 'sala', // sala | preparados | pregunta | revelar | ranking | final
+  ajustes: { numPreguntas: 15, tiempo: 20, categorias: [], tipos: [] },
+  preguntas: [],
+  indice: -1,
+  actual: null, // { p, opciones, correcta, inicio, fin, respuestas: Map }
+  temporizador: null,
+};
+
+function barajar(lista) {
+  const a = [...lista];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function resumenBanco() {
+  const porCategoria = {};
+  const porTipo = {};
+  for (const p of banco) {
+    porCategoria[p.categoria] = (porCategoria[p.categoria] || 0) + 1;
+    porTipo[p.tipo] = (porTipo[p.tipo] || 0) + 1;
+  }
+  return { total: banco.length, porCategoria, porTipo };
+}
+
+function ranking() {
+  return [...jugadores.values()]
+    .sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre))
+    .map((j, i) => ({ id: j.id, nombre: j.nombre, puntos: j.puntos, ultimo: j.ultimo, conectado: j.conectado, posicion: i + 1 }));
+}
+
+function limpiarTemporizador() {
+  if (juego.temporizador) clearTimeout(juego.temporizador);
+  juego.temporizador = null;
+}
+
+function empezarPartida(ajustes = {}) {
+  const numPreguntas = Math.max(1, Math.min(200, Number(ajustes.numPreguntas) || juego.ajustes.numPreguntas));
+  const tiempo = Math.max(5, Math.min(60, Number(ajustes.tiempo) || juego.ajustes.tiempo));
+  const categorias = Array.isArray(ajustes.categorias) ? ajustes.categorias : [];
+  const tipos = Array.isArray(ajustes.tipos) ? ajustes.tipos : [];
+  juego.ajustes = { numPreguntas, tiempo, categorias, tipos };
+
+  const candidatas = banco.filter(
+    (p) => (!categorias.length || categorias.includes(p.categoria)) && (!tipos.length || tipos.includes(p.tipo)),
+  );
+  if (!candidatas.length) return 'No hay preguntas con esos filtros.';
+
+  // Quien se desconectó en la sala no entra en la partida.
+  for (const [id, j] of jugadores) if (!j.conectado) jugadores.delete(id);
+  juego.preguntas = barajar(candidatas).slice(0, numPreguntas);
+  juego.indice = -1;
+  for (const j of jugadores.values()) {
+    j.puntos = 0;
+    j.ultimo = null;
+  }
+  siguientePregunta();
+  return null;
+}
+
+function siguientePregunta() {
+  limpiarTemporizador();
+  juego.indice++;
+  if (juego.indice >= juego.preguntas.length) {
+    juego.fase = 'final';
+    juego.actual = null;
+    emitirTodo();
+    return;
+  }
+  const p = juego.preguntas[juego.indice];
+  // Barajamos las opciones y recordamos dónde quedó la correcta.
+  const orden = barajar(p.opciones.map((_, i) => i));
+  juego.actual = {
+    p,
+    opciones: orden.map((i) => p.opciones[i]),
+    correcta: orden.indexOf(p.correcta),
+    inicio: 0,
+    fin: 0,
+    respuestas: new Map(),
+  };
+  for (const j of jugadores.values()) j.ultimo = null;
+  juego.fase = 'preparados';
+  emitirTodo();
+  juego.temporizador = setTimeout(abrirPregunta, 3000);
+}
+
+function abrirPregunta() {
+  limpiarTemporizador();
+  const a = juego.actual;
+  a.inicio = Date.now();
+  a.fin = a.inicio + juego.ajustes.tiempo * 1000;
+  juego.fase = 'pregunta';
+  emitirTodo();
+  juego.temporizador = setTimeout(revelar, juego.ajustes.tiempo * 1000 + 250);
+}
+
+function puntosPorRespuesta(ms) {
+  const total = juego.ajustes.tiempo * 1000;
+  const rapidez = Math.max(0, 1 - ms / total);
+  return Math.round(500 + 500 * rapidez);
+}
+
+function responder(jugador, opcion) {
+  const a = juego.actual;
+  if (juego.fase !== 'pregunta' || !a) return;
+  if (a.respuestas.has(jugador.id)) return;
+  if (!Number.isInteger(opcion) || opcion < 0 || opcion >= a.opciones.length) return;
+  const ms = Math.min(Date.now() - a.inicio, juego.ajustes.tiempo * 1000);
+  const acierto = opcion === a.correcta;
+  const puntos = acierto ? puntosPorRespuesta(ms) : 0;
+  a.respuestas.set(jugador.id, { opcion, ms, acierto, puntos });
+
+  const conectados = [...jugadores.values()].filter((j) => j.conectado);
+  if (conectados.length && conectados.every((j) => a.respuestas.has(j.id))) {
+    revelar();
+  } else {
+    emitirTodo();
+  }
+}
+
+function revelar() {
+  if (juego.fase !== 'pregunta') return;
+  limpiarTemporizador();
+  const a = juego.actual;
+  for (const j of jugadores.values()) {
+    const r = a.respuestas.get(j.id);
+    j.ultimo = r ? { acierto: r.acierto, puntos: r.puntos, opcion: r.opcion } : { acierto: false, puntos: 0, opcion: null };
+    j.puntos += j.ultimo.puntos;
+  }
+  juego.fase = 'revelar';
+  emitirTodo();
+}
+
+function avanzar() {
+  if (juego.fase === 'pregunta') return revelar();
+  if (juego.fase === 'revelar') {
+    const esUltima = juego.indice >= juego.preguntas.length - 1;
+    if (esUltima) {
+      juego.fase = 'final';
+      juego.actual = null;
+      return emitirTodo();
+    }
+    juego.fase = 'ranking';
+    return emitirTodo();
+  }
+  if (juego.fase === 'ranking') return siguientePregunta();
+}
+
+function volverASala() {
+  limpiarTemporizador();
+  juego.fase = 'sala';
+  juego.preguntas = [];
+  juego.indice = -1;
+  juego.actual = null;
+  for (const j of jugadores.values()) {
+    j.puntos = 0;
+    j.ultimo = null;
+  }
+  // Quitamos a quien ya no está conectado.
+  for (const [id, j] of jugadores) if (!j.conectado) jugadores.delete(id);
+  emitirTodo();
+}
+
+// ---------- Envío de estado ----------
+
+function preguntaPublica(conRespuesta) {
+  const a = juego.actual;
+  if (!a) return null;
+  const p = a.p;
+  const datos = {
+    numero: juego.indice + 1,
+    total: juego.preguntas.length,
+    tipo: p.tipo,
+    categoria: p.categoria,
+    enunciado: p.enunciado,
+    imagen: p.imagen || null,
+    audio: p.audio || null,
+    opciones: a.opciones,
+    inicio: a.inicio,
+    fin: a.fin,
+    respondidas: a.respuestas.size,
+  };
+  if (conRespuesta) {
+    datos.correcta = a.correcta;
+    datos.solucion = p.solucion || null;
+    datos.votos = a.opciones.map((_, i) => [...a.respuestas.values()].filter((r) => r.opcion === i).length);
+  }
+  return datos;
+}
+
+function estadoHost() {
+  const verRespuesta = juego.fase === 'revelar';
+  return {
+    fase: juego.fase,
+    ajustes: juego.ajustes,
+    banco: resumenBanco(),
+    jugadores: ranking(),
+    pregunta: juego.fase === 'sala' || juego.fase === 'final' ? null : preguntaPublica(verRespuesta),
+    ahora: Date.now(),
+  };
+}
+
+function estadoJugador(j) {
+  const a = juego.actual;
+  const base = {
+    fase: juego.fase,
+    yo: { id: j.id, nombre: j.nombre, puntos: j.puntos },
+    ahora: Date.now(),
+  };
+  if (juego.fase === 'preparados' && a) {
+    base.pregunta = { numero: juego.indice + 1, total: juego.preguntas.length, tipo: a.p.tipo, categoria: a.p.categoria };
+  }
+  if (juego.fase === 'pregunta' && a) {
+    const r = a.respuestas.get(j.id);
+    base.pregunta = {
+      numero: juego.indice + 1,
+      total: juego.preguntas.length,
+      // En el móvil no mostramos el enunciado si es de audio o imagen: hay que mirar la tele.
+      enunciado: a.p.tipo === 'texto' ? a.p.enunciado : null,
+      opciones: a.opciones,
+      fin: a.fin,
+      respondida: r ? r.opcion : null,
+    };
+  }
+  if (juego.fase === 'revelar' || juego.fase === 'ranking' || juego.fase === 'final') {
+    const rk = ranking();
+    const yo = rk.find((x) => x.id === j.id);
+    base.resultado = { ultimo: j.ultimo, posicion: yo?.posicion, de: rk.length };
+    if (juego.fase === 'revelar' && a) base.correcta = { indice: a.correcta, texto: a.opciones[a.correcta] };
+  }
+  return base;
+}
+
+function emitirTodo() {
+  io.to('host').emit('estado', estadoHost());
+  for (const j of jugadores.values()) {
+    if (j.conectado && j.socketId) io.to(j.socketId).emit('estado', estadoJugador(j));
+  }
+}
+
+// ---------- Conexiones ----------
+
+function esLocal(socket) {
+  const ip = socket.handshake.address || '';
+  return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
+}
+
+function nombreLibre(nombre, idPropio) {
+  let limpio = String(nombre || '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Anónimo';
+  const usado = (n) => [...jugadores.values()].some((j) => j.id !== idPropio && j.nombre.toLowerCase() === n.toLowerCase());
+  if (!usado(limpio)) return limpio;
+  for (let i = 2; ; i++) if (!usado(`${limpio} ${i}`)) return `${limpio} ${i}`;
+}
+
+io.on('connection', (socket) => {
+  let jugador = null;
+
+  // ----- Presentador -----
+  socket.on('host:hola', async (_datos, responder_) => {
+    if (!HOST_DESDE_CUALQUIER_SITIO && !esLocal(socket)) {
+      return responder_?.({ error: 'La pantalla principal solo se puede abrir desde el PC donde corre el juego.' });
+    }
+    socket.join('host');
+    socket.data.host = true;
+    responder_?.({ ok: true, conexion: await datosConexion() });
+    socket.emit('estado', estadoHost());
+  });
+
+  const soloHost = (fn) => (...args) => {
+    if (!socket.data.host) return;
+    fn(...args);
+  };
+
+  socket.on('host:elegirIp', soloHost(async (ip, cb) => {
+    ipElegida = ip;
+    cb?.(await datosConexion());
+  }));
+  socket.on('host:empezar', soloHost((ajustes, cb) => {
+    if (![...jugadores.values()].some((j) => j.conectado)) return cb?.({ error: 'Aún no hay jugadores.' });
+    const error = empezarPartida(ajustes);
+    cb?.(error ? { error } : { ok: true });
+  }));
+  socket.on('host:siguiente', soloHost(() => avanzar()));
+  socket.on('host:sala', soloHost(() => volverASala()));
+  socket.on('host:expulsar', soloHost((id) => {
+    const j = jugadores.get(id);
+    if (!j) return;
+    if (j.socketId) io.to(j.socketId).emit('expulsado');
+    jugadores.delete(id);
+    emitirTodo();
+  }));
+  socket.on('host:recargar', soloHost((cb) => {
+    banco = cargarPreguntas();
+    cb?.(resumenBanco());
+    emitirTodo();
+  }));
+
+  // ----- Jugador -----
+  socket.on('unirse', ({ nombre, id } = {}, cb) => {
+    if (id && jugadores.has(id)) {
+      jugador = jugadores.get(id);
+      if (nombre && nombre !== jugador.nombre) jugador.nombre = nombreLibre(nombre, jugador.id);
+    } else {
+      jugador = {
+        id: crypto.randomUUID(),
+        nombre: nombreLibre(nombre),
+        puntos: 0,
+        ultimo: null,
+        conectado: true,
+        socketId: null,
+      };
+      jugadores.set(jugador.id, jugador);
+    }
+    jugador.conectado = true;
+    jugador.socketId = socket.id;
+    cb?.({ id: jugador.id, nombre: jugador.nombre });
+    emitirTodo();
+  });
+
+  socket.on('responder', (opcion) => {
+    if (jugador) responder(jugador, opcion);
+  });
+
+  socket.on('disconnect', () => {
+    if (jugador && jugador.socketId === socket.id) {
+      jugador.conectado = false;
+      jugador.socketId = null;
+      emitirTodo();
+    }
+  });
+});
+
+// ---------- Arranque ----------
+
+banco = cargarPreguntas();
+
+server.listen(PORT, '0.0.0.0', async () => {
+  const { url } = await datosConexion();
+  const r = resumenBanco();
+  console.log('');
+  console.log('  ==============================================');
+  console.log('   TriviaFriki está en marcha');
+  console.log('  ==============================================');
+  console.log(`   Pantalla principal (abre esto en este PC):`);
+  console.log(`     http://localhost:${PORT}/host`);
+  console.log(`   Móviles (o escanear el QR de la pantalla):`);
+  console.log(`     ${url}`);
+  console.log(`   Preguntas cargadas: ${r.total}`);
+  console.log('   Para parar el juego: cierra esta ventana o pulsa Ctrl+C');
+  console.log('');
+  if (process.env.ABRIR === '1') abrirNavegador(`http://localhost:${PORT}/host`);
+});
+
+function abrirNavegador(url) {
+  const { exec } = require('child_process');
+  const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(cmd, () => {});
+}
+
+module.exports = { server };

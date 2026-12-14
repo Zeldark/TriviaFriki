@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#120c2c">
+  <title>TriviaFriki</title>
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body class="jugador">
+  <div class="barra-sup"><span id="mi-nombre" class="logo">Trivia<span>Friki</span></span><span class="pts" id="mis-puntos"></span></div>
+
+  <!-- Entrar -->
+  <main id="v-entrar">
+    <h1 class="logo">Trivia<span>Friki</span></h1>
+    <div class="sub">¿Cómo te llamas?</div>
+    <input id="nombre" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Tu nombre">
+    <button class="boton" id="btn-entrar">Entrar</button>
+    <div class="sub" id="error"></div>
+  </main>
+
+  <!-- Mensajes simples (esperando, preparados, enviado, resultado...) -->
+  <main id="v-mensaje" class="oculto">
+    <div class="grande" id="m-icono"></div>
+    <h1 id="m-titulo"></h1>
+    <div class="sub" id="m-sub"></div>
+  </main>
+
+  <!-- Botones de respuesta -->
+  <main id="v-botones" class="botonera oculto">
+    <div class="tiempo" id="tiempo"></div>
+    <div class="enun" id="enun"></div>
+    <div class="rejilla" id="rejilla"></div>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/play.js"></script>
+</body>
+</html>

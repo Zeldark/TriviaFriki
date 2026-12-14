@@ -1,0 +1,44 @@
+[
+  {
+    "id": "prueba-1",
+    "categoria": "prueba",
+    "tipo": "texto",
+    "enunciado": "Pregunta de prueba: ¿cuántas opciones tiene cada pregunta?",
+    "opciones": ["2", "3", "4", "5"],
+    "correcta": 2
+  },
+  {
+    "id": "prueba-2",
+    "categoria": "prueba",
+    "tipo": "texto",
+    "enunciado": "Pregunta de prueba: ¿qué da más puntos?",
+    "opciones": ["Responder rápido y bien", "Responder lento y bien", "Responder rápido y mal", "No responder"],
+    "correcta": 0
+  },
+  {
+    "id": "prueba-3",
+    "categoria": "prueba",
+    "tipo": "imagen",
+    "enunciado": "Pregunta de prueba con imagen: ¿qué forma ves?",
+    "imagen": "/media/img/prueba-forma.svg",
+    "opciones": ["Un círculo", "Una estrella", "Un triángulo", "Un cuadrado"],
+    "correcta": 1
+  },
+  {
+    "id": "prueba-4",
+    "categoria": "prueba",
+    "tipo": "texto",
+    "enunciado": "Pregunta de prueba: ¿en qué día es la fiesta?",
+    "opciones": ["24 de diciembre", "25 de diciembre", "31 de diciembre", "6 de enero"],
+    "correcta": 2
+  },
+  {
+    "id": "prueba-5",
+    "categoria": "prueba",
+    "tipo": "audio",
+    "enunciado": "Pregunta de prueba con audio: ¿qué has oído?",
+    "audio": { "archivo": "/media/audio/prueba-pitido.wav", "inicioMs": 0, "duracionMs": 3000 },
+    "opciones": ["Un pitido", "Una guitarra", "Silencio", "Un perro"],
+    "correcta": 0
+  }
+]

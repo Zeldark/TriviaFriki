@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TriviaFriki · Pantalla principal</title>
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body class="host">
+
+  <!-- Sala de espera -->
+  <section id="v-sala" class="pantalla oculto">
+    <header><div class="logo">Trivia<span>Friki</span></div><div id="info-banco"></div></header>
+    <div class="sala">
+      <div class="qr">
+        <img id="qr" alt="QR para unirse">
+        <div class="url" id="url"></div>
+        <div class="ips" id="ips"></div>
+      </div>
+      <div>
+        <h1>¡Escanea y únete!</h1>
+        <div class="num" id="num-jugadores">Esperando jugadores…</div>
+        <div class="chips" id="chips"></div>
+        <div class="ajustes">
+          <label>Preguntas <input type="number" id="aj-num" min="1" max="200" value="15"></label>
+          <label>Segundos <input type="number" id="aj-tiempo" min="5" max="60" value="20"></label>
+          <fieldset id="aj-cat"><legend>Categorías</legend></fieldset>
+          <fieldset id="aj-tipo"><legend>Tipos</legend></fieldset>
+        </div>
+        <button class="boton" id="btn-empezar">¡Empezar!</button>
+        <div class="aviso" id="aviso"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cuenta atrás antes de cada pregunta -->
+  <section id="v-preparados" class="pantalla oculto">
+    <div class="preparados">
+      <div class="numero" id="prep-num"></div>
+      <div class="titulo" id="prep-titulo">¡Preparados!</div>
+      <div class="categoria" id="prep-cat"></div>
+    </div>
+  </section>
+
+  <!-- Pregunta y revelación -->
+  <section id="v-pregunta" class="pantalla oculto">
+    <header><div class="logo">Trivia<span>Friki</span></div><div id="preg-num"></div></header>
+    <div class="pregunta">
+      <div class="enunciado" id="preg-enun"></div>
+      <div class="medio">
+        <div class="lateral">
+          <div class="reloj" id="reloj">20</div>
+        </div>
+        <img id="preg-img" class="oculto" alt="">
+        <div id="preg-ondas" class="ondas oculto"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="lateral">
+          <div class="contador"><b id="respondidas">0</b>respuestas</div>
+        </div>
+      </div>
+      <div class="barra"><div id="barra"></div></div>
+      <div class="opciones" id="opciones"></div>
+      <div class="solucion" id="solucion"></div>
+    </div>
+    <div class="pie">
+      <span class="ayuda">Espacio o Enter: siguiente</span>
+      <button class="boton secundario oculto" id="btn-reescuchar">▶ Volver a escuchar</button>
+      <button class="boton" id="btn-siguiente">Siguiente</button>
+    </div>
+  </section>
+
+  <!-- Ranking entre preguntas -->
+  <section id="v-ranking" class="pantalla oculto">
+    <div class="ranking">
+      <h1>Clasificación</h1>
+      <ol id="lista-ranking"></ol>
+    </div>
+    <div class="pie">
+      <span class="ayuda">Espacio o Enter: siguiente</span>
+      <button class="boton" id="btn-siguiente2">Siguiente pregunta</button>
+    </div>
+  </section>
+
+  <!-- Final -->
+  <section id="v-final" class="pantalla oculto">
+    <div class="ranking">
+      <h1>🏆 ¡Fin de la partida! 🏆</h1>
+      <div class="podio" id="podio"></div>
+    </div>
+    <div class="pie">
+      <button class="boton" id="btn-sala">Volver a la sala</button>
+    </div>
+  </section>
+
+  <div id="bloqueo" class="bloqueo oculto"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/audio.js"></script>
+  <script src="/host.js"></script>
+</body>
+</html>
