@@ -37,5 +37,12 @@ window.Reproductor = (() => {
     corte = setTimeout(parar, duracion);
   }
 
-  return { reproducir, parar };
+  // Se llama durante la cuenta atrás: deja la canción cargada para que suene al instante.
+  async function preparar(audio) {
+    if (audio?.spotify && window.ReproductorSpotify) {
+      return window.ReproductorSpotify.preparar(audio.spotify, audio.inicioMs || 0).catch((e) => console.warn('No se pudo precargar:', e.message));
+    }
+  }
+
+  return { reproducir, parar, preparar };
 })();

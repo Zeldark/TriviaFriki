@@ -44,7 +44,7 @@ Se abre una ventana negra (no la cierres mientras jugáis) y, tras unos segundos
 | El móvil no abre la página del QR | Comprueba que el móvil está en la misma wifi (no en datos). En Windows, revisa que la wifi esté marcada como **red privada** y que el Firewall permite Node.js. |
 | Hay varias direcciones IP | Debajo del QR aparece un selector: prueba otra red. |
 | Un móvil se ha bloqueado o recargado | Al volver a abrir la página entra solo, con sus puntos. |
-| La pantalla dice que solo se abre desde el PC | La pantalla principal tiene que abrirse en el mismo PC: `http://localhost:3000/host` |
+| La pantalla dice que solo se abre desde el PC | La pantalla principal tiene que abrirse en el mismo PC: `http://127.0.0.1:3000/host` |
 
 ## Para desarrolladores
 

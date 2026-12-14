@@ -1,5 +1,5 @@
 // TriviaFriki: servidor del juego.
-// El PC que lo ejecuta es la pantalla principal (http://localhost:3000/host)
+// El PC que lo ejecuta es la pantalla principal (http://127.0.0.1:3000/host)
 // y los móviles se conectan por la wifi escaneando el QR.
 
 const path = require('path');
@@ -19,10 +19,35 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+// Spotify solo acepta 127.0.0.1 (no "localhost") como dirección de vuelta, así que usamos siempre esa.
+app.use((req, res, next) => {
+  if (req.hostname === 'localhost' && (req.path === '/host' || req.path === '/callback')) {
+    return res.redirect(`http://127.0.0.1:${PORT}${req.originalUrl}`);
+  }
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/media', express.static(path.join(__dirname, 'media')));
 app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'play.html')));
 app.get('/host', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'host.html')));
+app.get('/callback', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'callback.html')));
+app.get('/config', (_req, res) => res.json(leerConfig()));
+
+// ---------- Configuración (config.json) ----------
+
+const RUTA_CONFIG = path.join(__dirname, 'config.json');
+function leerConfig() {
+  try {
+    return JSON.parse(require('fs').readFileSync(RUTA_CONFIG, 'utf8'));
+  } catch (_) {
+    return {};
+  }
+}
+function guardarConfig(cambios) {
+  const cfg = { ...leerConfig(), ...cambios };
+  require('fs').writeFileSync(RUTA_CONFIG, JSON.stringify(cfg, null, 2) + '\n');
+  return cfg;
+}
 
 // ---------- Red local y QR ----------
 
@@ -340,6 +365,11 @@ io.on('connection', (socket) => {
     cb?.(error ? { error } : { ok: true });
   }));
   socket.on('host:siguiente', soloHost(() => avanzar()));
+  socket.on('host:config', soloHost((cambios, cb) => {
+    const permitido = {};
+    if (typeof cambios?.spotifyClientId === 'string') permitido.spotifyClientId = cambios.spotifyClientId.trim();
+    cb?.(guardarConfig(permitido));
+  }));
   socket.on('host:sala', soloHost(() => volverASala()));
   socket.on('host:expulsar', soloHost((id) => {
     const j = jugadores.get(id);
@@ -401,13 +431,13 @@ server.listen(PORT, '0.0.0.0', async () => {
   console.log('   TriviaFriki está en marcha');
   console.log('  ==============================================');
   console.log(`   Pantalla principal (abre esto en este PC):`);
-  console.log(`     http://localhost:${PORT}/host`);
+  console.log(`     http://127.0.0.1:${PORT}/host`);
   console.log(`   Móviles (o escanear el QR de la pantalla):`);
   console.log(`     ${url}`);
   console.log(`   Preguntas cargadas: ${r.total}`);
   console.log('   Para parar el juego: cierra esta ventana o pulsa Ctrl+C');
   console.log('');
-  if (process.env.ABRIR === '1') abrirNavegador(`http://localhost:${PORT}/host`);
+  if (process.env.ABRIR === '1') abrirNavegador(`http://127.0.0.1:${PORT}/host`);
 });
 
 function abrirNavegador(url) {

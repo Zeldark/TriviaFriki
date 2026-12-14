@@ -27,6 +27,15 @@
           <fieldset id="aj-cat"><legend>Categorías</legend></fieldset>
           <fieldset id="aj-tipo"><legend>Tipos</legend></fieldset>
         </div>
+        <div class="spotify" id="spotify">
+          <span>🎵 Spotify: <b id="sp-estado">…</b></span>
+          <input id="sp-client" class="oculto" placeholder="Pega aquí el Client ID">
+          <button class="boton secundario mini oculto" id="sp-guardar">Guardar</button>
+          <button class="boton secundario mini oculto" id="sp-conectar">Conectar</button>
+          <input id="sp-prueba" class="oculto" placeholder="Enlace de una canción para probar">
+          <button class="boton secundario mini oculto" id="sp-probar">▶ Probar</button>
+          <button class="boton secundario mini oculto" id="sp-salir" title="Desconectar Spotify">✕</button>
+        </div>
         <button class="boton" id="btn-empezar">¡Empezar!</button>
         <div class="aviso" id="aviso"></div>
       </div>
@@ -94,6 +103,7 @@
   <div id="bloqueo" class="bloqueo oculto"></div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/spotify.js"></script>
   <script src="/audio.js"></script>
   <script src="/host.js"></script>
 </body>

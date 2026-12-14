@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>TriviaFriki · Conectando Spotify</title>
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body class="host">
+  <div class="bloqueo" id="msg">Conectando con Spotify…</div>
+  <script src="/spotify.js"></script>
+  <script>
+    (async () => {
+      const params = new URLSearchParams(location.search);
+      const msg = document.getElementById('msg');
+      try {
+        if (params.get('error')) throw new Error(params.get('error'));
+        const cfg = await (await fetch('/config')).json();
+        ReproductorSpotify.configurar(cfg.spotifyClientId);
+        await ReproductorSpotify.completarSesion(params.get('code'));
+        location.replace('/host');
+      } catch (e) {
+        msg.innerHTML = 'No se pudo conectar Spotify: ' + e.message + '<br><br><a href="/host" style="color:#ffd23f">Volver</a>';
+      }
+    })();
+  </script>
+</body>
+</html>

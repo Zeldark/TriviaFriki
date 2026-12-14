@@ -118,6 +118,7 @@ $('btn-empezar').onclick = () => {
   $('aviso').textContent = '';
   // Este clic también "desbloquea" el audio del navegador.
   new Audio().play().catch(() => {});
+  ReproductorSpotify.activar();
   socket.emit(
     'host:empezar',
     {
@@ -132,8 +133,13 @@ $('btn-empezar').onclick = () => {
   );
 };
 
+let ultimaPreparada = null;
 function pintarPreparados() {
   const p = estado.pregunta;
+  if (p.audio && ultimaPreparada !== p.numero) {
+    ultimaPreparada = p.numero;
+    Reproductor.preparar(p.audio);
+  }
   $('prep-num').textContent = `Pregunta ${p.numero} de ${p.total}`;
   const titulos = { audio: '🎵 ¡Escucha!', imagen: '👀 ¡Mira bien!', texto: '🧠 ¡Piensa!' };
   $('prep-titulo').textContent = titulos[p.tipo] || '¡Preparados!';
@@ -216,6 +222,46 @@ function pintarFinal() {
     j ? `<div class="p p${n}"><div class="nom">${esc(j.nombre)}</div><div class="bloque">${n}<small>${j.puntos} pts</small></div></div>` : '';
   $('podio').innerHTML = p(b, 2) + p(a, 1) + p(c, 3);
 }
+
+// ---------- Spotify ----------
+
+const textosSpotify = {
+  'sin-config': 'falta el Client ID',
+  desconectado: 'sin conectar',
+  conectando: 'conectando…',
+  listo: '✔ listo',
+};
+ReproductorSpotify.alCambiar((st) => {
+  $('sp-estado').textContent = textosSpotify[st];
+  $('sp-estado').className = st === 'listo' ? 'sp-listo' : 'sp-mal';
+  $('sp-client').classList.toggle('oculto', st !== 'sin-config');
+  $('sp-guardar').classList.toggle('oculto', st !== 'sin-config');
+  $('sp-conectar').classList.toggle('oculto', st !== 'desconectado');
+  $('sp-prueba').classList.toggle('oculto', st !== 'listo');
+  $('sp-probar').classList.toggle('oculto', st !== 'listo');
+  $('sp-salir').classList.toggle('oculto', st === 'sin-config' || st === 'desconectado');
+});
+
+fetch('/config').then((r) => r.json()).then((cfg) => ReproductorSpotify.configurar(cfg.spotifyClientId));
+
+$('sp-guardar').onclick = () => {
+  const id = $('sp-client').value.trim();
+  if (!id) return;
+  socket.emit('host:config', { spotifyClientId: id }, (cfg) => ReproductorSpotify.configurar(cfg.spotifyClientId));
+};
+$('sp-conectar').onclick = () => ReproductorSpotify.iniciarSesion().catch((e) => ($('aviso').textContent = e.message));
+$('sp-salir').onclick = () => ReproductorSpotify.cerrarSesion();
+$('sp-probar').onclick = async () => {
+  const enlace = $('sp-prueba').value.trim();
+  if (!enlace) return ($('aviso').textContent = 'Pega el enlace de una canción de Spotify (Compartir > Copiar enlace).');
+  ReproductorSpotify.activar();
+  try {
+    $('aviso').textContent = 'Sonando 10 segundos…';
+    await ReproductorSpotify.reproducir(enlace, 30000, 10000);
+  } catch (e) {
+    $('aviso').textContent = `Spotify: ${e.message}`;
+  }
+};
 
 // ---------- Botones y teclado ----------
 
