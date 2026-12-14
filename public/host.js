@@ -160,6 +160,7 @@ function fichaMultiple(id, clave) {
       pref[clave] = sel.length === todos.length ? [] : sel;
       guardarPref();
       marcar();
+      contarFichas();
     };
   });
   marcar();
@@ -180,6 +181,26 @@ function pintarFichasDinamicas() {
   fichaMultiple('sel-dif', 'dif');
   fichaMultiple('sel-cat', 'cat');
   fichaMultiple('sel-tipo', 'tipo');
+  contarFichas();
+}
+
+// Cada ficha muestra cuántas preguntas hay combinándola con lo marcado en los otros grupos.
+function contarFichas() {
+  const combos = estado.banco.combos || {};
+  const cuenta = (t, c, d) => {
+    let n = 0;
+    for (const [k, v] of Object.entries(combos)) {
+      const [kt, kc, kd] = k.split('|');
+      if ((t ? t.includes(kt) : !pref.tipo.length || pref.tipo.includes(kt)) &&
+          (c ? c.includes(kc) : !pref.cat.length || pref.cat.includes(kc)) &&
+          (d ? d.includes(Number(kd)) : !pref.dif.length || pref.dif.map(Number).includes(Number(kd)))) n += v;
+    }
+    return n;
+  };
+  const poner = (el, n) => { el.textContent = n; el.closest('button')?.classList.toggle('vacia', n === 0); };
+  document.querySelectorAll('#sel-cat button').forEach((b) => poner(b.querySelector('small'), cuenta(null, [b.dataset.v], null)));
+  document.querySelectorAll('#sel-tipo button').forEach((b) => poner(b.querySelector('small'), cuenta([b.dataset.v], null, null)));
+  for (const d of [1, 2, 3]) poner($(`n-dif-${d}`), cuenta(null, null, [d]));
 }
 
 function pintarTemas() {

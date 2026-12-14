@@ -248,3 +248,6 @@
   .lobby-logo, .mascota, #v-sala .boton.empezar, #v-sala .chip.nuevo, #v-sala .chips:empty::before, #v-sala .boton.empezar:disabled .play { animation: none; }
   #v-sala .fichas button, #v-sala .boton.empezar { transition: none; }
 }
+
+/* Ficha sin preguntas con los demás filtros */
+.lobby button.vacia:not(.activa) { opacity: .45; }

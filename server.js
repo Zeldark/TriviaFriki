@@ -103,12 +103,15 @@ function resumenBanco() {
   const porCategoria = {};
   const porTipo = {};
   const porDificultad = {};
+  const combos = {};
   for (const p of banco) {
+    const k = `${p.tipo}|${p.categoria}|${p.dificultad || 2}`;
+    combos[k] = (combos[k] || 0) + 1;
     porDificultad[p.dificultad || 2] = (porDificultad[p.dificultad || 2] || 0) + 1;
     porCategoria[p.categoria] = (porCategoria[p.categoria] || 0) + 1;
     porTipo[p.tipo] = (porTipo[p.tipo] || 0) + 1;
   }
-  return { total: banco.length, porCategoria, porTipo, porDificultad, imagenes: { ...imagenes.resumen(banco), progreso: progresoImagenes } };
+  return { total: banco.length, porCategoria, porTipo, porDificultad, combos, imagenes: { ...imagenes.resumen(banco), progreso: progresoImagenes } };
 }
 
 function ranking() {
