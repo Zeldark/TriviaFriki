@@ -12,9 +12,9 @@
   <!-- Sala de espera -->
   <section id="v-sala" class="pantalla oculto">
     <header>
-      <div class="logo">Trivia<span>Friki</span></div>
+      <img class="logo-img" data-ico="logo" src="/temas/pixel/logo.webp" alt="TriviaFriki">
       <div class="estado-cabecera">
-        <span id="sp-pill" class="pill">🎵 Spotify</span>
+        <span id="sp-pill" class="pill">Spotify</span>
         <button class="boton fantasma mini oculto" id="sp-conectar">Conectar Spotify</button>
         <button class="boton fantasma mini oculto" id="sp-salir" title="Desconectar Spotify">Desconectar</button>
         <span class="pill" id="info-banco"></span>
@@ -30,6 +30,7 @@
           <div class="num" id="num-jugadores">Esperando jugadores…</div>
           <div class="chips" id="chips"></div>
         </div>
+        <div class="tema-mini" id="sel-tema"></div>
       </div>
 
       <div class="col-ajustes">
@@ -43,7 +44,7 @@
         </div>
 
         <div class="grupo">
-          <div class="etiqueta">Tiempo</div>
+          <div class="etiqueta"><img class="ico" data-ico="crono" alt="">Tiempo</div>
           <div class="fichas tres" id="sel-tiempo">
             <button data-v="15"><b>⚡ Rápido</b><small>15 s</small></button>
             <button data-v="20"><b>🎯 Normal</b><small>20 s</small></button>
@@ -54,9 +55,9 @@
         <div class="grupo">
           <div class="etiqueta">Dificultad</div>
           <div class="fichas tres multi" id="sel-dif">
-            <button data-v="1"><b>🟢 Fácil</b><small id="n-dif-1"></small></button>
-            <button data-v="2"><b>🟡 Media</b><small id="n-dif-2"></small></button>
-            <button data-v="3"><b>🔴 Difícil</b><small id="n-dif-3"></small></button>
+            <button data-v="1"><b><img class="ico" data-ico="dif1" alt="">Fácil</b><small id="n-dif-1"></small></button>
+            <button data-v="2"><b><img class="ico" data-ico="dif2" alt="">Media</b><small id="n-dif-2"></small></button>
+            <button data-v="3"><b><img class="ico" data-ico="dif3" alt="">Difícil</b><small id="n-dif-3"></small></button>
           </div>
         </div>
 
@@ -88,7 +89,7 @@
   <!-- Pregunta y revelación -->
   <section id="v-pregunta" class="pantalla oculto">
     <header>
-      <div class="logo">Trivia<span>Friki</span></div>
+      <img class="logo-img" data-ico="logo" src="/temas/pixel/logo.webp" alt="TriviaFriki">
       <span class="pill" id="preg-num"></span>
     </header>
     <div class="pregunta">
@@ -109,7 +110,7 @@
   <!-- Respuesta correcta + clasificación -->
   <section id="v-resultado" class="pantalla oculto">
     <header>
-      <div class="logo">Trivia<span>Friki</span></div>
+      <img class="logo-img" data-ico="logo" src="/temas/pixel/logo.webp" alt="TriviaFriki">
       <span class="pill" id="res-num"></span>
     </header>
     <div class="resultado">
@@ -142,7 +143,7 @@
   <!-- Final -->
   <section id="v-final" class="pantalla oculto">
     <div class="ranking">
-      <h1>🏆 ¡Fin de la partida! 🏆</h1>
+      <h1><img class="ico" data-ico="trofeo" alt="">¡Fin de la partida!<img class="ico" data-ico="trofeo" alt=""></h1>
       <div class="podio" id="podio"></div>
     </div>
   </section>
@@ -158,6 +159,7 @@
   <div id="bloqueo" class="bloqueo oculto"></div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/tema.js"></script>
   <script src="/spotify.js"></script>
   <script src="/audio.js"></script>
   <script src="/host.js"></script>

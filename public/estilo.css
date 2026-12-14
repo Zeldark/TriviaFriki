@@ -242,3 +242,30 @@ body.jugador { min-height: 100dvh; display: flex; flex-direction: column; user-s
 .res-lado li .pts { min-width: 9vh; text-align: right; }
 @keyframes revela { 0% { opacity: 0; transform: scale(0.3) rotate(-6deg); } 60% { opacity: 1; transform: scale(1.08) rotate(1deg); } 100% { transform: none; } }
 @keyframes entraLado { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+
+/* ============ Temas ============ */
+body { background: transparent !important; }
+.fondo { background: linear-gradient(180deg, rgba(8, 5, 25, 0.45), rgba(8, 5, 25, 0.82)), var(--fondo-img, none) center / cover no-repeat, radial-gradient(ellipse at 50% -20%, #2a1d6e 0%, var(--bg) 60%); }
+.fondo i { opacity: 0.18 !important; }
+img.ico { height: 1.4em; width: auto; vertical-align: -0.35em; margin-right: 0.25em; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35)); }
+img.ico.xl { height: 9vh; margin: 0 0 1vh; display: block; margin-inline: auto; }
+img.ico.solo { margin-right: 0; }
+.logo-img { height: 7vh; width: auto; display: block; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45)); }
+.jugador .logo-img { height: auto; width: min(80vw, 420px); margin: 0 auto 2vh; }
+.fichas button b img.ico { height: 1.6em; }
+.fichas.temas button { padding: 1vh; }
+.fichas.temas button img { height: 5.5vh; width: auto; max-width: 100%; object-fit: contain; }
+.jugador #m-icono img.ico { height: 22vh; margin: 0; }
+.podio .bloque img.ico { height: 8vh; display: block; margin: 0 auto 0.5vh; }
+[data-tema="plato"] { --acento: #ffc23a; --acento2: #4d7dff; --bg: #0a0626; }
+[data-tema="cartoon"] { --acento: #ffd23f; --acento2: #b44dff; --cian: #3ee6ff; --bg: #120a33; }
+[data-tema="popart"] { --acento: #ffe03a; --acento2: #ff3d8b; --bg: #2a1458; --cristal: rgba(30, 12, 70, 0.55); }
+
+.tema-mini { display: flex; gap: 0.8vh; justify-content: center; flex-wrap: wrap; margin-top: auto; padding-top: 1vh; }
+.tema-mini button { padding: 0.5vh; border-radius: 12px; border: 2px solid transparent; opacity: 0.55; transition: 0.2s; background: rgba(255,255,255,0.04); }
+.tema-mini button img { height: 4.2vh; width: auto; display: block; }
+.tema-mini button.activa { opacity: 1; border-color: var(--acento); transform: scale(1.06); }
+.tema-mini button:hover { opacity: 0.9; }
+[data-tema="popart"] .fondo { background: linear-gradient(180deg, rgba(30, 10, 60, 0.6), rgba(20, 6, 45, 0.88)), var(--fondo-img) center / cover no-repeat; }
+.pos img.ico { height: 1.9em; vertical-align: middle; }
+img.ico.xl { height: 14vh; }

@@ -3,8 +3,13 @@ const socket = io();
 const $ = (id) => document.getElementById(id);
 const vistas = ['sala', 'preparados', 'pregunta', 'resultado', 'ranking', 'final'];
 
-const NOMBRES_CAT = { anime: '🎌 Anime', videojuegos: '🎮 Videojuegos', series: '📺 Series', peliculas: '🎬 Películas', prueba: '🧪 Prueba' };
-const NOMBRES_TIPO = { audio: '🎵 Música', imagen: '🖼️ Imágenes', texto: '🧠 Texto' };
+const NOMBRES_CAT = { anime: 'Anime', videojuegos: 'Videojuegos', series: 'Series', peliculas: 'Películas', prueba: 'Prueba' };
+const ICO_CAT = { anime: 'anime', videojuegos: 'videojuegos', series: 'series', peliculas: 'peliculas' };
+const NOMBRES_TIPO = { audio: 'Música', imagen: 'Imágenes', texto: 'Texto' };
+const ICO_TIPO = { audio: 'musica', imagen: 'imagen', texto: 'texto' };
+const MEDALLAS = ['oro', 'plata', 'bronce'];
+const catHtml = (c) => (ICO_CAT[c] ? ico(ICO_CAT[c]) : '') + esc(NOMBRES_CAT[c] || c);
+const medalla = (pos) => (MEDALLAS[pos - 1] ? ico(MEDALLAS[pos - 1], 'solo') : pos);
 const CLAVE_PREF = 'triviafriki-preferencias';
 
 let estado = null;
@@ -42,6 +47,7 @@ function saludar() {
       return;
     }
     $('bloqueo').classList.add('oculto');
+    socket.emit('host:tema', TEMA);
     pintarConexion(r.conexion);
   });
 }
@@ -156,9 +162,9 @@ function fichaMultiple(id, clave) {
 function pintarFichasDinamicas() {
   const b = estado.banco;
   $('sel-cat').innerHTML = Object.keys(b.porCategoria).sort()
-    .map((c) => `<button data-v="${esc(c)}"><b>${esc(NOMBRES_CAT[c] || c)}</b><small>${b.porCategoria[c]}</small></button>`).join('');
+    .map((c) => `<button data-v="${esc(c)}"><b>${catHtml(c)}</b><small>${b.porCategoria[c]}</small></button>`).join('');
   $('sel-tipo').innerHTML = ['audio', 'imagen', 'texto'].filter((t) => b.porTipo[t])
-    .map((t) => `<button data-v="${t}"><b>${NOMBRES_TIPO[t]}</b><small>${b.porTipo[t]}</small></button>`).join('');
+    .map((t) => `<button data-v="${t}"><b>${ico(ICO_TIPO[t])}${NOMBRES_TIPO[t]}</b><small>${b.porTipo[t]}</small></button>`).join('');
   for (const d of [1, 2, 3]) $(`n-dif-${d}`).textContent = b.porDificultad?.[d] || 0;
   // Descartamos preferencias que ya no existen.
   pref.cat = pref.cat.filter((c) => b.porCategoria[c]);
@@ -170,11 +176,20 @@ function pintarFichasDinamicas() {
   fichaMultiple('sel-tipo', 'tipo');
 }
 
+function pintarTemas() {
+  $('sel-tema').innerHTML = Object.entries(TEMAS)
+    .map(([k, n]) => `<button data-v="${k}" title="Estilo: ${n}"><img src="${rutaIco('logo', k)}" alt="${n}"></button>`).join('');
+  const marcar = () => $('sel-tema').querySelectorAll('button').forEach((b) => b.classList.toggle('activa', b.dataset.v === TEMA));
+  $('sel-tema').querySelectorAll('button').forEach((b) => (b.onclick = () => { aplicarTema(b.dataset.v); socket.emit('host:tema', TEMA); marcar(); }));
+  marcar();
+}
+pintarTemas();
+
 function pintarSala() {
   const e = estado;
   const conectados = e.jugadores.filter((j) => j.conectado);
   const n = conectados.length;
-  $('num-jugadores').textContent = n ? `${n} jugador${n === 1 ? '' : 'es'} dentro` : 'Esperando jugadores…';
+  $('num-jugadores').innerHTML = ico('jugadores') + (n ? `${n} jugador${n === 1 ? '' : 'es'} dentro` : 'Esperando jugadores…');
   $('chips').innerHTML = e.jugadores
     .map((j) => `<span class="chip ${j.conectado ? '' : 'desconectado'}">${esc(j.nombre)}<button data-id="${esc(j.id)}" title="Echar">✕</button></span>`)
     .join('');
@@ -216,9 +231,9 @@ $('btn-empezar').onclick = () => {
 function pintarPreparados() {
   const p = estado.pregunta;
   $('prep-num').textContent = `Pregunta ${p.numero} de ${p.total}`;
-  const titulos = { audio: '🎵 ¡Escucha!', imagen: '👀 ¡Mira bien!', texto: '🧠 ¡Piensa!' };
-  $('prep-titulo').textContent = titulos[p.tipo] || '¡Preparados!';
-  $('prep-cat').textContent = NOMBRES_CAT[p.categoria] || p.categoria;
+  const titulos = { audio: '¡Escucha!', imagen: '¡Mira bien!', texto: '¡Piensa!' };
+  $('prep-titulo').innerHTML = (ICO_TIPO[p.tipo] ? ico(ICO_TIPO[p.tipo], 'xl') : '') + (titulos[p.tipo] || '¡Preparados!');
+  $('prep-cat').innerHTML = catHtml(p.categoria);
   if (ultimaPreparada !== p.numero) {
     ultimaPreparada = p.numero;
     Reproductor.parar();
@@ -234,7 +249,7 @@ function pintarPregunta(anterior) {
   const revelada = e.fase === 'revelar';
   const nueva = !anterior || anterior.fase !== e.fase || anterior.pregunta?.numero !== p.numero;
 
-  $('preg-num').textContent = `${NOMBRES_CAT[p.categoria] || p.categoria} · ${p.numero} / ${p.total}`;
+  $('preg-num').innerHTML = `${catHtml(p.categoria)} · ${p.numero} / ${p.total}`;
   $('preg-enun').textContent = p.enunciado;
   $('respondidas').textContent = p.respondidas;
 
@@ -291,7 +306,7 @@ function pintarResultado(anterior) {
   const p = estado.pregunta;
   const nueva = !anterior || anterior.fase !== 'revelar';
   const ultima = p.numero === p.total;
-  $('res-num').textContent = `${NOMBRES_CAT[p.categoria] || p.categoria} · ${p.numero} / ${p.total}`;
+  $('res-num').innerHTML = `${catHtml(p.categoria)} · ${p.numero} / ${p.total}`;
   const carta = $('res-carta');
   carta.className = `res-carta op${p.correcta}`;
   $('res-texto').textContent = p.opciones[p.correcta];
@@ -300,10 +315,10 @@ function pintarResultado(anterior) {
   $('res-sol').textContent = p.solucion || '';
   const total = p.votos.reduce((a, b) => a + b, 0);
   const acertaron = p.votos[p.correcta];
-  $('res-votos').textContent = total
-    ? (acertaron === 0 ? '😱 ¡Nadie ha acertado!' : acertaron === total ? '🎉 ¡Habéis acertado todos!' : `✅ ${acertaron} de ${total} acertaron`)
-    : '😴 Nadie ha respondido';
-  $('btn-sig-res').textContent = ultima ? 'Ver resultados 🏆' : 'Siguiente pregunta ▶';
+  $('res-votos').innerHTML = total
+    ? (acertaron === 0 ? ico('fallo') + '¡Nadie ha acertado!' : acertaron === total ? ico('trofeo') + '¡Habéis acertado todos!' : ico('acierto') + `${acertaron} de ${total} acertaron`)
+    : ico('crono') + 'Nadie ha respondido';
+  $('btn-sig-res').innerHTML = ultima ? ico('trofeo') + 'Ver resultados' : 'Siguiente pregunta ▶';
   $('btn-reescuchar2').classList.toggle('oculto', p.tipo !== 'audio');
 
   // Clasificación con subidas y bajadas respecto a antes de esta pregunta.
@@ -314,9 +329,8 @@ function pintarResultado(anterior) {
   $('res-ranking').innerHTML = estado.jugadores.slice(0, 10).map((j, i) => {
     const cambio = (posAntes.get(j.id) || j.posicion) - j.posicion;
     const flecha = cambio > 0 ? `<span class="sube">▲${cambio}</span>` : cambio < 0 ? `<span class="baja">▼${-cambio}</span>` : '';
-    const medalla = ['🥇', '🥈', '🥉'][j.posicion - 1] || j.posicion;
     const ok = j.ultimo?.acierto ? 'acerto' : 'fallo';
-    return `<li class="${ok}" style="animation-delay:${0.6 + i * 0.07}s"><span class="pos">${medalla}</span><span class="nom">${esc(j.nombre)}</span>${flecha}<span class="delta">${j.ultimo?.puntos ? '+' + j.ultimo.puntos : ''}</span><span class="pts">${j.puntos}</span></li>`;
+    return `<li class="${ok}" style="animation-delay:${0.6 + i * 0.07}s"><span class="pos">${medalla(j.posicion)}</span><span class="nom">${esc(j.nombre)}</span>${flecha}<span class="delta">${j.ultimo?.puntos ? '+' + j.ultimo.puntos : ''}</span><span class="pts">${j.puntos}</span></li>`;
   }).join('');
 }
 
@@ -330,8 +344,7 @@ function pintarRanking() {
   $('lista-ranking').innerHTML = lista
     .map((j, i) => {
       const delta = j.ultimo?.puntos ? `+${j.ultimo.puntos}` : '';
-      const medalla = ['🥇', '🥈', '🥉'][j.posicion - 1] || j.posicion;
-      return `<li style="animation-delay:${i * 0.08}s"><span class="pos">${medalla}</span><span class="nom">${esc(j.nombre)}</span><span class="delta">${delta}</span><span class="pts">${j.puntos}</span></li>`;
+      return `<li style="animation-delay:${i * 0.08}s"><span class="pos">${medalla(j.posicion)}</span><span class="nom">${esc(j.nombre)}</span><span class="delta">${delta}</span><span class="pts">${j.puntos}</span></li>`;
     })
     .join('');
 }
@@ -339,7 +352,7 @@ function pintarRanking() {
 function pintarFinal() {
   const [a, b, c] = estado.jugadores;
   const p = (j, n) =>
-    j ? `<div class="p p${n}"><div class="nom">${esc(j.nombre)}</div><div class="bloque">${['🥇', '🥈', '🥉'][n - 1]}<small>${j.puntos} pts</small></div></div>` : '';
+    j ? `<div class="p p${n}"><div class="nom">${esc(j.nombre)}</div><div class="bloque">${ico(MEDALLAS[n - 1])}<small>${j.puntos} pts</small></div></div>` : '';
   $('podio').innerHTML = p(b, 2) + p(a, 1) + p(c, 3);
 }
 
@@ -383,7 +396,7 @@ let comprobado = false;
 ReproductorSpotify.alCambiar((st) => {
   const pill = $('sp-pill');
   pill.className = `pill ${st === 'listo' ? 'ok' : 'mal'}`;
-  pill.textContent = { 'sin-config': '🎵 Spotify sin configurar', desconectado: '🎵 Spotify desconectado', conectando: '🎵 Conectando…', listo: '🎵 Spotify ✔' }[st];
+  pill.innerHTML = ico('altavoz') + { 'sin-config': 'Spotify sin configurar', desconectado: 'Spotify desconectado', conectando: 'Conectando…', listo: 'Spotify ✔' }[st];
   $('sp-conectar').classList.toggle('oculto', st !== 'desconectado');
   $('sp-salir').classList.toggle('oculto', st !== 'listo' && st !== 'conectando');
   if (st === 'listo' && !comprobado) {
@@ -396,9 +409,9 @@ ReproductorSpotify.alCambiar((st) => {
 function comprobarCanciones() {
   socket.emit('host:busquedas', async (lista) => {
     if (!lista?.length) return;
-    const fallos = await ReproductorSpotify.comprobar(lista, (n, t) => ($('sp-pill').textContent = `🎵 Spotify ✔ · revisando ${n}/${t}`));
+    const fallos = await ReproductorSpotify.comprobar(lista, (n, t) => ($('sp-pill').innerHTML = ico('altavoz') + `Spotify ✔ · revisando ${n}/${t}`));
     if (fallos.length) socket.emit('host:audioFallido', fallos);
-    $('sp-pill').textContent = `🎵 Spotify ✔ · ${lista.length - fallos.length} canciones`;
+    $('sp-pill').innerHTML = ico('altavoz') + `Spotify ✔ · ${lista.length - fallos.length} canciones`;
   });
 }
 

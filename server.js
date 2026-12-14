@@ -304,6 +304,8 @@ function preguntaPublica(conRespuesta) {
   return datos;
 }
 
+let tema = 'pixel';
+
 function estadoHost() {
   const verRespuesta = juego.fase === 'revelar';
   return {
@@ -321,6 +323,7 @@ function estadoJugador(j) {
   const base = {
     fase: juego.fase,
     yo: { id: j.id, nombre: j.nombre, puntos: j.puntos },
+    tema,
     ahora: Date.now(),
   };
   if (juego.fase === 'preparados' && a) {
@@ -403,6 +406,9 @@ io.on('connection', (socket) => {
     cb?.(guardarConfig(permitido));
   }));
   socket.on('host:sala', soloHost(() => volverASala()));
+  socket.on('host:tema', soloHost((t) => {
+    if (typeof t === 'string' && /^[a-z]{1,20}$/.test(t)) { tema = t; emitirTodo(); }
+  }));
   socket.on('host:audioFallido', soloHost((ids) => {
     if (Array.isArray(ids)) ids.forEach((id) => audioFallido.add(String(id)));
     else anularPregunta();

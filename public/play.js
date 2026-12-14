@@ -16,9 +16,10 @@ function ver(id) {
   for (const v of ['v-entrar', 'v-mensaje', 'v-botones']) $(v).classList.toggle('oculto', v !== id);
 }
 
+const ICO_EMOJI = { '✅': 'acierto', '❌': 'fallo', '🏆': 'trofeo', '🥈': 'plata', '🥉': 'bronce', '🎮': 'jugadores', '🤞': 'crono', '📊': 'trofeo', '🎉': 'trofeo' };
 function mensaje(icono, titulo, sub = '', clase = '') {
   document.body.className = `jugador ${clase}`;
-  $('m-icono').textContent = icono;
+  if (ICO_EMOJI[icono]) $('m-icono').innerHTML = ico(ICO_EMOJI[icono]); else $('m-icono').textContent = icono;
   $('m-titulo').textContent = titulo;
   $('m-sub').textContent = sub;
   ver('v-mensaje');
@@ -63,6 +64,7 @@ socket.on('expulsado', () => {
 
 socket.on('estado', (e) => {
   estado = e;
+  if (e.tema && e.tema !== TEMA) aplicarTema(e.tema);
   desfase = e.ahora - Date.now();
   $('mis-puntos').textContent = `${e.yo.puntos} pts`;
   $('mi-nombre').textContent = e.yo.nombre;

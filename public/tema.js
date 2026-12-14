@@ -1,0 +1,16 @@
+// Temas visuales: iconos, fondo y colores. Lo elige el host y lo reciben los móviles.
+const TEMAS = { pixel: 'Pixel neón', plato: 'Plató', cartoon: 'Cartoon', popart: 'Pop-art' };
+let TEMA = TEMAS[localStorage.getItem('triviafriki-tema')] ? localStorage.getItem('triviafriki-tema') : 'pixel';
+
+function rutaIco(nombre, tema = TEMA) { return `/temas/${tema}/${nombre}.webp`; }
+function ico(nombre, clase = '') { return `<img class="ico ${clase}" data-ico="${nombre}" src="${rutaIco(nombre)}" alt="">`; }
+
+function aplicarTema(t) {
+  if (!TEMAS[t]) return;
+  TEMA = t;
+  localStorage.setItem('triviafriki-tema', t);
+  document.documentElement.dataset.tema = t;
+  document.documentElement.style.setProperty('--fondo-img', `url(/temas/${t}/fondo.jpg)`);
+  document.querySelectorAll('img[data-ico]').forEach((i) => { i.src = rutaIco(i.dataset.ico); });
+}
+aplicarTema(TEMA);
