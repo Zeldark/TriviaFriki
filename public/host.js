@@ -23,7 +23,13 @@ let pref = Object.assign(
 
 function mostrar(vista) {
   for (const v of vistas) $(`v-${v}`).classList.toggle('oculto', v !== vista);
+  document.body.dataset.vista = vista;
 }
+const dos = (n) => String(n).padStart(2, '0');
+const conectados = () => (estado?.jugadores || []).filter((j) => j.conectado).length;
+const ICO_INTRO = { audio: '/img/onda-musical.webp', imagen: '/img/ojo-arcade.webp', texto: '/img/cerebro-arcade.webp' };
+const SUB_INTRO = { audio: 'Reconoce la canción antes de que se acabe el tiempo', imagen: 'Fíjate en todos los detalles de la imagen', texto: 'Demuestra cuánto sabes' };
+const inicial = (n) => esc(([...String(n || '?')][0] || '?').toUpperCase());
 
 function esc(t) {
   return String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -228,13 +234,21 @@ $('btn-empezar').onclick = () => {
 
 // ---------- Partida ----------
 
+let prepInicio = 0;
 function pintarPreparados() {
   const p = estado.pregunta;
-  $('prep-num').textContent = `Pregunta ${p.numero} de ${p.total}`;
+  $('prep-num').textContent = `Próxima pregunta · ${dos(p.numero)} / ${dos(p.total)}`;
+  $('prep-chip').textContent = `Pregunta ${p.numero} / ${p.total}`;
+  $('prep-pasos').innerHTML = p.total <= 20 ? Array.from({ length: p.total }, (_, i) => `<i class="${i < p.numero ? 'hecho' : ''}"></i>`).join('') : '';
   const titulos = { audio: '¡Escucha!', imagen: '¡Mira bien!', texto: '¡Piensa!' };
-  $('prep-titulo').innerHTML = (ICO_TIPO[p.tipo] ? ico(ICO_TIPO[p.tipo], 'xl') : '') + (titulos[p.tipo] || '¡Preparados!');
+  $('prep-titulo').textContent = titulos[p.tipo] || '¡Preparados!';
+  $('prep-ico').src = TEMA === 'arcade' && ICO_INTRO[p.tipo] ? ICO_INTRO[p.tipo] : rutaIco(ICO_TIPO[p.tipo] || 'texto');
+  $('prep-sub').textContent = SUB_INTRO[p.tipo] || '';
+  $('v-preparados').dataset.tipo = p.tipo;
   $('prep-cat').innerHTML = catHtml(p.categoria);
   if (ultimaPreparada !== p.numero) {
+    prepInicio = Date.now();
+    $('prep-cuenta').textContent = '3';
     ultimaPreparada = p.numero;
     Reproductor.parar();
     if (p.audio) Reproductor.preparar(p.audio);
@@ -249,11 +263,22 @@ function pintarPregunta(anterior) {
   const revelada = e.fase === 'revelar';
   const nueva = !anterior || anterior.fase !== e.fase || anterior.pregunta?.numero !== p.numero;
 
-  $('preg-num').innerHTML = `${catHtml(p.categoria)} · ${p.numero} / ${p.total}`;
+  $('preg-cat').innerHTML = catHtml(p.categoria);
+  $('preg-num').textContent = `${p.numero} / ${p.total}`;
+  $('preg-etiqueta').innerHTML = `${ICO_TIPO[p.tipo] ? ico(ICO_TIPO[p.tipo]) : ''}${esc(NOMBRES_TIPO[p.tipo] || '')} · Pregunta ${dos(p.numero)}`;
   $('preg-enun').textContent = p.enunciado;
+  $('v-pregunta').dataset.tipo = p.tipo;
+  const n = Math.max(conectados(), p.respondidas);
   $('respondidas').textContent = p.respondidas;
+  $('conectados').textContent = ` / ${n}`;
+  $('barra-resp').style.width = `${n ? (100 * p.respondidas) / n : 0}%`;
+  $('resp-estado').textContent = revelada ? 'Votación cerrada' : p.respondidas && p.respondidas >= n ? '¡Todos han votado!' : 'Esperando votos';
+  $('preg-estado').lastChild.textContent = revelada ? 'Respuesta revelada' : 'Esperando respuestas…';
+  $('preg-adorno').classList.toggle('oculto', p.tipo !== 'texto' || !!p.imagen);
 
   const img = $('preg-img');
+  img.onerror = () => $('preg-img-marco').classList.add('fallo');
+  img.onload = () => $('preg-img-marco').classList.remove('fallo');
   if (p.imagen) {
     if (img.getAttribute('src') !== p.imagen) img.src = p.imagen;
     $('preg-img-marco').classList.remove('oculto');
@@ -263,7 +288,7 @@ function pintarPregunta(anterior) {
   }
 
   const conAudio = p.tipo === 'audio' && p.audio;
-  $('preg-ondas').classList.toggle('oculto', !conAudio);
+  $('preg-audio').classList.toggle('oculto', !conAudio);
   if (conAudio && !revelada && ultimaPreguntaSonada !== p.numero) {
     ultimaPreguntaSonada = p.numero;
     sonar(p.audio, true);
@@ -271,7 +296,7 @@ function pintarPregunta(anterior) {
 
   if (nueva) {
     $('opciones').innerHTML = p.opciones
-      .map((t, i) => `<div class="op op${i}" style="animation-delay:${i * 0.07}s"><span class="forma"></span><span class="txt">${esc(t)}</span><span class="votos oculto"></span></div>`)
+      .map((t, i) => `<div class="op op${i}" style="animation-delay:${i * 0.07}s"><span class="forma" aria-hidden="true"></span><span class="txt">${esc(t)}</span><span class="votos oculto"></span></div>`)
       .join('');
   }
   $('opciones').classList.toggle('revelada', revelada);
@@ -281,7 +306,6 @@ function pintarPregunta(anterior) {
     v.classList.toggle('oculto', !revelada);
     if (revelada) v.textContent = p.votos[i];
   });
-  $('solucion').textContent = revelada && p.solucion ? p.solucion : '';
   if (revelada) {
     $('reloj-num').textContent = '✔';
     $('reloj-arco').style.strokeDashoffset = 0;
@@ -306,7 +330,17 @@ function pintarResultado(anterior) {
   const p = estado.pregunta;
   const nueva = !anterior || anterior.fase !== 'revelar';
   const ultima = p.numero === p.total;
-  $('res-num').innerHTML = `${catHtml(p.categoria)} · ${p.numero} / ${p.total}`;
+  $('res-cat').innerHTML = catHtml(p.categoria);
+  $('res-num').textContent = `${p.numero} / ${p.total}`;
+  $('res-opciones').innerHTML = p.opciones.map((t, i) =>
+    `<div class="rop op${i} ${i === p.correcta ? 'buena' : ''}"><span class="forma" aria-hidden="true"></span><span class="txt">${esc(t)}${i === p.correcta ? ' <b class="ok">✓</b>' : ''}</span><span class="n" title="Votos">${p.votos[i]}</span></div>`).join('');
+  if (nueva) {
+    const faltan = p.respondidas < conectados() && Date.now() + desfase >= p.fin - 400;
+    const ta = $('tiempo-agotado');
+    clearTimeout(ta._t);
+    ta.classList.toggle('oculto', !faltan);
+    if (faltan) ta._t = setTimeout(() => ta.classList.add('oculto'), 1900);
+  }
   const carta = $('res-carta');
   carta.className = `res-carta op${p.correcta}`;
   $('res-texto').textContent = p.opciones[p.correcta];
@@ -350,10 +384,21 @@ function pintarRanking() {
 }
 
 function pintarFinal() {
-  const [a, b, c] = estado.jugadores;
-  const p = (j, n) =>
-    j ? `<div class="p p${n}"><div class="nom">${esc(j.nombre)}</div><div class="bloque">${ico(MEDALLAS[n - 1])}<small>${j.puntos} pts</small></div></div>` : '';
-  $('podio').innerHTML = p(b, 2) + p(a, 1) + p(c, 3);
+  const js = estado.jugadores;
+  const [a, b, c] = js;
+  const puesto = (j, lugar) => {
+    if (!j) return '';
+    const pos = j.posicion || lugar;
+    return `<div class="puesto l${lugar}" style="--h:${(lugar * 67 + 260) % 360}">
+      ${pos === 1 ? '<img class="corona" src="/img/corona-campeon.webp" alt="">' : ''}
+      <div class="ficha">${MEDALLAS[pos - 1] ? `<img class="medalla" src="${rutaIco(MEDALLAS[pos - 1])}" data-ico="${MEDALLAS[pos - 1]}" alt="">` : ''}<i class="av">${inicial(j.nombre)}</i><div class="nom">${esc(j.nombre)}</div><div class="pts">${j.puntos.toLocaleString('es-ES')} pts</div></div>
+      <div class="peana"><span>${pos}</span></div></div>`;
+  };
+  $('podio').innerHTML = puesto(b, 2) + puesto(a, 1) + puesto(c, 3);
+  $('podio').dataset.n = Math.min(js.length, 3);
+  $('final-resto').innerHTML = js.slice(3, 10).map((j) => `<li><span class="pos">${j.posicion}º</span><span class="nom">${esc(j.nombre)}</span><span class="pts">${j.puntos.toLocaleString('es-ES')}</span></li>`).join('');
+  $('final-num').textContent = `${estado.ajustes?.numPreguntas ? estado.ajustes.numPreguntas + ' preguntas · ' : ''}Final`;
+  $('final-sub').textContent = js.length === 1 ? `¡Enhorabuena, ${js[0].nombre}!` : '¡Enhorabuena a quienes han participado!';
 }
 
 // ---------- Botones y teclado ----------
@@ -432,8 +477,13 @@ function tic() {
     const quedan = Math.max(0, p.fin - (Date.now() + desfase));
     const total = p.fin - p.inicio;
     $('reloj-num').textContent = Math.ceil(quedan / 1000);
+    $('reloj-arco').style.stroke = '';
     $('reloj-arco').style.strokeDashoffset = CIRC * (1 - quedan / total);
     document.querySelector('.reloj').classList.toggle('urgente', quedan < 5000);
+  } else if (estado?.fase === 'preparados') {
+    const n = String(Math.max(1, 3 - Math.floor((Date.now() - prepInicio) / 1000)));
+    const el = $('prep-cuenta');
+    if (el.textContent !== n) { el.textContent = n; el.parentElement.classList.remove('late'); void el.offsetWidth; el.parentElement.classList.add('late'); }
   }
   requestAnimationFrame(tic);
 }

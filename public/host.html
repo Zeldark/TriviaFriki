@@ -7,6 +7,7 @@
   <link rel="icon" href="/favicon.png">
   <link rel="stylesheet" href="/estilo.css">
   <link rel="stylesheet" href="/lobby.css">
+  <link rel="stylesheet" href="/juego.css">
 </head>
 <body class="host">
   <div class="fondo"><i></i><i></i><i></i></div>
@@ -81,62 +82,97 @@
   </section>
 
   <!-- Cuenta atrás antes de cada pregunta -->
-  <section id="v-preparados" class="pantalla oculto">
-    <div class="preparados">
-      <div class="numero" id="prep-num"></div>
-      <div class="titulo" id="prep-titulo">¡Preparados!</div>
-      <div class="categoria" id="prep-cat"></div>
+  <section id="v-preparados" class="pantalla oculto juego">
+    <header class="juego-cab">
+      <img class="logo-img" data-ico="logo" alt="TriviaFriki">
+      <div class="juego-meta"><span class="chip-juego" id="prep-chip"></span></div>
+    </header>
+    <div class="intro">
+      <div class="intro-etiqueta" id="prep-num"></div>
+      <div class="intro-pasos" id="prep-pasos"></div>
+      <div class="intro-titular">
+        <img class="intro-ico" id="prep-ico" alt="">
+        <h1 id="prep-titulo">¡Preparados!</h1>
+      </div>
+      <div class="intro-sub" id="prep-sub"></div>
+      <div class="chip-juego grande" id="prep-cat"></div>
+      <div class="intro-cuenta"><span id="prep-cuenta">3</span></div>
+      <div class="intro-preparate">Prepárate</div>
     </div>
   </section>
 
-  <!-- Pregunta y revelación -->
-  <section id="v-pregunta" class="pantalla oculto">
-    <header>
-      <img class="logo-img" data-ico="logo" src="/temas/pixel/logo.webp" alt="TriviaFriki">
-      <span class="pill" id="preg-num"></span>
+  <!-- Pregunta -->
+  <section id="v-pregunta" class="pantalla oculto juego">
+    <header class="juego-cab">
+      <img class="logo-img" data-ico="logo" alt="TriviaFriki">
+      <div class="juego-meta"><span class="chip-juego" id="preg-cat"></span><span class="chip-juego" id="preg-num"></span></div>
     </header>
     <div class="pregunta">
-      <div class="enunciado cristal" id="preg-enun"></div>
+      <div class="enunciado tarjeta">
+        <div class="enun-etiqueta" id="preg-etiqueta"></div>
+        <div class="enun-texto" id="preg-enun"></div>
+      </div>
       <div class="medio">
-        <div class="reloj"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="pista"/><circle cx="50" cy="50" r="44" class="progreso" id="reloj-arco"/></svg><span id="reloj-num">20</span></div>
-        <div class="foco">
-          <div id="preg-img-marco" class="marco-img oculto"><img id="preg-img" alt=""></div>
-          <div id="preg-ondas" class="ondas oculto"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="stat tarjeta">
+          <div class="reloj"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="pista"/><circle cx="50" cy="50" r="44" class="progreso" id="reloj-arco"/></svg><div class="reloj-dentro"><span id="reloj-num">20</span><small>segundos</small></div></div>
+          <div class="stat-etiqueta">Tiempo</div>
         </div>
-        <div class="contador cristal"><b id="respondidas">0</b><span>respuestas</span></div>
+        <div class="foco">
+          <div id="preg-img-marco" class="marco-img oculto"><img id="preg-img" alt="Imagen de la pregunta"></div>
+          <div id="preg-audio" class="foco-audio oculto">
+            <div class="foco-etiqueta">♫ Reproduciendo fragmento</div>
+            <div id="preg-ondas" class="ondas"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="foco-pie">Escucha el audio…</div>
+          </div>
+          <div id="preg-adorno" class="foco-adorno oculto"><span class="destello d1">✦</span><span class="interroga">?</span><span class="destello d2">✧</span></div>
+        </div>
+        <div class="stat tarjeta">
+          <div class="stat-num"><b id="respondidas">0</b><span id="conectados"></span></div>
+          <div class="stat-etiqueta">Respuestas</div>
+          <div class="barra"><i id="barra-resp"></i></div>
+          <div class="stat-pie" id="resp-estado">Esperando votos</div>
+        </div>
       </div>
       <div class="opciones" id="opciones"></div>
-      <div class="solucion" id="solucion"></div>
+      <div class="juego-pie"><span class="estado-pill" id="preg-estado"><i></i>Esperando respuestas…</span></div>
     </div>
   </section>
 
-  <!-- Respuesta correcta + clasificación -->
-  <section id="v-resultado" class="pantalla oculto">
-    <header>
-      <img class="logo-img" data-ico="logo" src="/temas/pixel/logo.webp" alt="TriviaFriki">
-      <span class="pill" id="res-num"></span>
+  <!-- Respuesta correcta + votos + clasificación -->
+  <section id="v-resultado" class="pantalla oculto juego">
+    <header class="juego-cab">
+      <img class="logo-img" data-ico="logo" alt="TriviaFriki">
+      <div class="juego-meta"><span class="chip-juego" id="res-cat"></span><span class="chip-juego" id="res-num"></span></div>
     </header>
     <div class="resultado">
       <div class="res-centro">
         <div class="res-etiqueta">La respuesta correcta era…</div>
-        <div class="res-carta" id="res-carta"><span class="forma"></span><span class="txt" id="res-texto"></span></div>
-        <img id="res-img" class="res-img oculto" alt="">
-        <div class="res-sol" id="res-sol"></div>
-        <div class="res-votos" id="res-votos"></div>
+        <div class="res-carta" id="res-carta"><span class="forma"></span><span class="txt" id="res-texto"></span><span class="res-check">✓</span></div>
+        <div class="res-fila">
+          <img id="res-img" class="res-img oculto" alt="">
+          <div class="res-info">
+            <div class="res-votos" id="res-votos"></div>
+            <div class="res-sol" id="res-sol"></div>
+          </div>
+        </div>
+        <div class="res-opciones" id="res-opciones"></div>
         <div class="res-botones">
-          <button class="boton fantasma oculto" id="btn-reescuchar2">🔁 Volver a escuchar</button>
+          <button class="boton fantasma oculto" id="btn-reescuchar2">↻ Volver a escuchar</button>
           <button class="boton grande" id="btn-sig-res">Siguiente pregunta ▶</button>
         </div>
       </div>
-      <div class="res-lado cristal">
-        <h2>Clasificación</h2>
+      <div class="res-lado tarjeta">
+        <h2><img src="/img/estrella-arcade.webp" alt="">Clasificación</h2>
         <ol id="res-ranking"></ol>
       </div>
     </div>
+    <div class="tiempo-agotado oculto" id="tiempo-agotado">
+      <div class="ta-caja"><img class="ico solo" data-ico="crono" alt=""><div class="ta-titulo">¡TIEMPO!</div><div class="ta-sub">Se ha terminado el tiempo para responder</div></div>
+    </div>
   </section>
 
-  <!-- Ranking entre preguntas -->
-  <section id="v-ranking" class="pantalla oculto">
+  <!-- Ranking entre preguntas (fase que el servidor ya no usa, se deja por compatibilidad) -->
+  <section id="v-ranking" class="pantalla oculto juego">
     <div class="ranking">
       <h1>Clasificación</h1>
       <ol id="lista-ranking"></ol>
@@ -144,16 +180,25 @@
   </section>
 
   <!-- Final -->
-  <section id="v-final" class="pantalla oculto">
-    <div class="ranking">
-      <h1><img class="ico" data-ico="trofeo" alt="">¡Fin de la partida!<img class="ico" data-ico="trofeo" alt=""></h1>
+  <section id="v-final" class="pantalla oculto juego final">
+    <div class="confeti"></div>
+    <header class="juego-cab">
+      <img class="logo-img" data-ico="logo" alt="TriviaFriki">
+      <div class="juego-meta"><span class="chip-juego" id="final-num"></span></div>
+    </header>
+    <div class="final-cuerpo">
+      <div class="final-antetitulo">★ Gran final ★</div>
+      <h1 class="final-titulo">¡Partida terminada!</h1>
+      <div class="final-sub" id="final-sub">¡Enhorabuena a quienes han participado!</div>
       <div class="podio" id="podio"></div>
+      <ol class="final-resto" id="final-resto"></ol>
     </div>
+    <div class="juego-pie"><span class="estado-pill">✦ ¡Gracias por jugar a TriviaFriki!</span></div>
   </section>
 
   <!-- Barra de control, siempre a mano durante la partida -->
   <div class="control oculto" id="control">
-    <button class="boton fantasma oculto" id="btn-reescuchar">🔁 Volver a escuchar</button>
+    <button class="boton fantasma oculto" id="btn-reescuchar">↻ Volver a escuchar</button>
     <button class="boton fantasma" id="btn-sala" title="Terminar y volver a la sala">⏹ Sala</button>
     <button class="boton siguiente" id="btn-siguiente">Siguiente ▶</button>
   </div>
