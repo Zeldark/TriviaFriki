@@ -1,6 +1,6 @@
 {
   "name": "triviafriki",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Trivia friki multijugador para Nochevieja: PC como pantalla y móviles como mandos",
   "main": "server.js",
   "private": true,
