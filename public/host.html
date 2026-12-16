@@ -41,6 +41,7 @@
           <button class="boton mini oculto" id="sp-salir" title="Desconectar Spotify">Desconectar</button>
           <span class="pill info" id="info-banco"></span>
           <button class="pill estilo" id="sel-tema" title="Cambiar el estilo visual"></button>
+          <button class="pill probar" id="btn-probar" title="Comprobar que todo funciona antes de jugar">🔧 Probar</button>
         </div>
         <h1 class="lobby-titulo"><span>¡Escanea y únete!</span></h1>
         <img class="tf-quizzy tf-quizzy--lobby tf-quizzy--floating" id="q-lobby" src="/quizzy/quizzy-normal.webp" alt="" aria-hidden="true">
@@ -243,6 +244,18 @@
       <h1>⏸ Pausa</h1>
       <p>Pulsa <b>P</b>, <b>Enter</b> o el botón para seguir</p>
       <button class="boton siguiente" id="btn-seguir">▶ Seguir</button>
+    </div>
+  </div>
+
+  <!-- Comprobación antes de jugar -->
+  <div class="pausa-capa oculto" id="probar-capa">
+    <div class="probar-caja">
+      <h2>🔧 Comprobación antes de jugar</h2>
+      <ul class="probar-lista" id="probar-lista"></ul>
+      <div class="probar-botones">
+        <button class="boton fantasma" id="btn-pantalla">⛶ Pantalla completa</button>
+        <button class="boton siguiente" id="btn-probar-cerrar">Listo</button>
+      </div>
     </div>
   </div>
 

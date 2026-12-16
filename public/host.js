@@ -550,6 +550,7 @@ function confirmarSala() {
 
 document.addEventListener('keydown', (ev) => {
   if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return;
+  if (probar.abierto) { if (ev.key === 'Escape') $('btn-probar-cerrar').click(); return; }
   if (ev.key === 'p' || ev.key === 'P') {
     ev.preventDefault();
     return pausa();
@@ -613,3 +614,74 @@ function tic() {
   requestAnimationFrame(tic);
 }
 requestAnimationFrame(tic);
+
+// ---------- Comprobación antes de jugar ----------
+// Revisa en un minuto lo que puede fallar en casa de otro: red, móviles (firewall), Spotify e imágenes.
+
+let probar = { abierto: false, sonido: null, probando: false, red: null };
+const ipPrivada = (ip) => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip || '');
+
+function pintarProbar() {
+  if (!probar.abierto || !estado) return;
+  const items = [];
+  const it = (ok, titulo, detalle = '', extra = '') => items.push(`<li class="${ok === true ? 'ok' : ok === false ? 'mal' : 'aviso'}"><span class="marca">${ok === true ? '✅' : ok === false ? '❌' : '⚠️'}</span><div><b>${titulo}</b>${detalle ? `<p>${detalle}</p>` : ''}${extra}</div></li>`);
+
+  it(true, 'El juego está en marcha', 'La ventana negra tiene que quedarse abierta toda la noche (puedes minimizarla).');
+
+  const url = $('url').textContent;
+  const ip = url.split(':')[0];
+  if (ipPrivada(ip) || conectados() > 0) it(true, `Red de la casa: ${esc(url)}`, 'Los móviles tienen que estar en esta misma wifi (no en la de invitados).');
+  else it(null, `¿Es la red de la casa? ${esc(url)}`, 'Si los móviles no conectan, comprueba que el PC está en la wifi o el cable del router y cierra y vuelve a abrir el juego.');
+
+  const n = conectados();
+  if (n > 0) it(true, `Móviles conectados: ${n}`, 'Los móviles llegan al PC: el firewall no molesta.');
+  else it(null, 'Conecta un móvil para probar', 'Escanea el QR con la cámara. Si la página no carga en el móvil:', `<ol class="probar-pasos">
+      <li>Comprueba que el móvil está en la misma wifi que el PC y sin datos móviles.</li>
+      <li>En Windows, busca <b>"Permitir una aplicación a través del Firewall"</b>, pulsa <b>Cambiar configuración</b> y marca <b>Node.js</b> en <b>Privada</b> y <b>Pública</b>.</li>
+      <li>Si el PC tiene varias redes, prueba otra en el desplegable de debajo del QR.</li>
+    </ol>`);
+
+  const sp = ReproductorSpotify.estado ? ReproductorSpotify.estado() : null;
+  if (sp !== 'listo') {
+    it(null, 'Spotify no está conectado', 'Pulsa <b>Conectar Spotify</b> arriba e inicia sesión con tu cuenta Premium. Sin Spotify se juega igual, pero sin preguntas de música.');
+  } else if (probar.sonido === true) {
+    it(true, 'La música suena por los altavoces');
+  } else {
+    const fallo = probar.sonido === false ? `<ol class="probar-pasos">
+      <li>Sube el volumen de Windows y de la tele o los altavoces.</li>
+      <li>Haz clic en el icono del altavoz de Windows (abajo a la derecha) y elige la salida correcta (por ejemplo, la tele por HDMI).</li>
+      <li>Si sigue sin sonar, pulsa <b>Desconectar</b> y vuelve a <b>Conectar Spotify</b>.</li>
+    </ol>` : '';
+    it(probar.sonido === false ? false : null, 'Prueba de sonido', 'Suena una canción de prueba 6 segundos (no es de ninguna pregunta).',
+      `<div class="probar-acciones"><button class="boton mini" id="btn-sonido">${probar.probando ? '🎵 Sonando…' : '▶ Probar sonido'}</button>` +
+      (probar.probando || probar.sonido !== null ? '<button class="boton mini" id="btn-sonido-si">Se oye</button><button class="boton mini fantasma" id="btn-sonido-no">No se oye</button>' : '') + `</div>${fallo}`);
+  }
+
+  const im = estado.banco?.imagenes || {};
+  if (!im.total || im.listas >= im.total) it(true, `Preguntas listas: ${estado.banco?.total || 0}`, 'Las imágenes vienen dentro del ZIP; no hace falta internet para ellas.');
+  else it(null, `Faltan imágenes: ${im.listas}/${im.total}`, 'Las preguntas de imagen que falten no saldrán.');
+
+  it(document.fullscreenElement ? true : null, document.fullscreenElement ? 'Pantalla completa activada' : 'Pon la pantalla completa', 'Pulsa el botón de abajo o la tecla F11.');
+
+  $('probar-lista').innerHTML = items.join('');
+  const bs = $('btn-sonido');
+  if (bs) bs.onclick = async () => {
+    probar.probando = true; pintarProbar();
+    try {
+      await Reproductor.reproducir({ buscar: 'track:"Never Gonna Give You Up" artist:"Rick Astley"', inicioMs: 0, duracionMs: 6000 });
+    } catch (e) {
+      probar.sonido = false; toast('No se pudo reproducir: ' + e.message);
+    }
+    setTimeout(() => { probar.probando = false; pintarProbar(); }, 6000);
+  };
+  if ($('btn-sonido-si')) $('btn-sonido-si').onclick = () => { probar.sonido = true; Reproductor.parar(); pintarProbar(); };
+  if ($('btn-sonido-no')) $('btn-sonido-no').onclick = () => { probar.sonido = false; Reproductor.parar(); pintarProbar(); };
+}
+
+$('btn-probar').onclick = () => { probar.abierto = true; $('probar-capa').classList.remove('oculto'); pintarProbar(); };
+$('btn-probar-cerrar').onclick = () => { probar.abierto = false; Reproductor.parar(); $('probar-capa').classList.add('oculto'); };
+$('btn-pantalla').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+document.addEventListener('fullscreenchange', pintarProbar);
+socket.on('estado', () => pintarProbar());
+ReproductorSpotify.alCambiar(() => pintarProbar());
+
