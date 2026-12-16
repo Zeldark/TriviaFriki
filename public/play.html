@@ -9,13 +9,15 @@
 </head>
 <body class="jugador">
   <div class="fondo"><i></i><i></i><i></i></div>
-  <div class="barra-sup"><span id="mi-nombre" class="logo">Trivia<span>Friki</span></span><span class="pts" id="mis-puntos"></span></div>
+  <div class="barra-sup"><img id="mi-avatar" class="mi-avatar oculto" alt=""><span id="mi-nombre" class="logo">Trivia<span>Friki</span></span><span class="pts" id="mis-puntos"></span></div>
 
   <!-- Entrar -->
   <main id="v-entrar">
     <img class="logo-img" data-ico="logo" src="/temas/pixel/logo.webp" alt="TriviaFriki">
     <div class="sub">¿Cómo te llamas?</div>
     <input id="nombre" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Tu nombre">
+    <div class="sub">Elige tu avatar</div>
+    <div class="avatares" id="avatares"></div>
     <button class="boton" id="btn-entrar">Entrar</button>
     <div class="sub" id="error"></div>
   </main>
@@ -30,6 +32,7 @@
   <!-- Botones de respuesta -->
   <main id="v-botones" class="botonera oculto">
     <div class="tiempo" id="tiempo"></div>
+    <div class="doble oculto" id="doble">🔥 Puntos x2</div>
     <div class="enun" id="enun"></div>
     <div class="rejilla" id="rejilla"></div>
   </main>

@@ -77,12 +77,37 @@
           <div class="etiqueta"><img class="ico" data-ico="musica" alt="">Tipo</div>
           <div class="fichas auto multi" id="sel-tipo"></div>
         </div>
+        <div class="grupo">
+          <div class="etiqueta"><img class="ico" data-ico="trofeo" alt="">Formato</div>
+          <div class="fichas auto multi" id="sel-formato">
+            <button data-k="rondas"><b>🎬 Rondas temáticas</b></button>
+            <button data-k="doble"><b>🔥 Ronda final x2</b></button>
+          </div>
+        </div>
       </div>
 
       <div class="empezar-zona">
         <button class="boton empezar" id="btn-empezar"><span class="play">▶</span><span class="txt">¡Empezar!</span></button>
         <div class="aviso" id="aviso"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- Presentación de ronda -->
+  <section id="v-ronda" class="pantalla oculto juego">
+    <header class="juego-cab">
+      <img class="logo-img" data-ico="logo" alt="TriviaFriki">
+      <div class="juego-meta"><span class="chip-juego" id="ronda-chip"></span></div>
+    </header>
+    <div class="intro ronda-intro">
+      <div class="intro-etiqueta" id="ronda-num"></div>
+      <div class="intro-titular">
+        <img class="intro-ico" id="ronda-ico" alt="">
+        <h1 id="ronda-titulo"></h1>
+        <img class="tf-quizzy tf-quizzy--transition" id="q-ronda" src="/quizzy/quizzy-presenta.webp" alt="" aria-hidden="true">
+      </div>
+      <div class="intro-sub" id="ronda-sub"></div>
+      <div class="ronda-doble oculto" id="ronda-doble">🔥 ¡PUNTOS DOBLES! 🔥</div>
     </div>
   </section>
 
@@ -208,7 +233,17 @@
   <div class="control oculto" id="control">
     <button class="boton fantasma oculto" id="btn-reescuchar">↻ Volver a escuchar</button>
     <button class="boton fantasma" id="btn-sala" title="Terminar y volver a la sala">⏹ Sala</button>
+    <button class="boton fantasma oculto" id="btn-pausa" title="Pausar (tecla P)">⏸ Pausa</button>
     <button class="boton siguiente" id="btn-siguiente">Siguiente ▶</button>
+  </div>
+
+  <div class="pausa-capa oculto" id="pausa-capa">
+    <div class="pausa-caja">
+      <img class="tf-quizzy" src="/quizzy/quizzy-espera.webp" alt="" aria-hidden="true">
+      <h1>⏸ Pausa</h1>
+      <p>Pulsa <b>P</b>, <b>Enter</b> o el botón para seguir</p>
+      <button class="boton siguiente" id="btn-seguir">▶ Seguir</button>
+    </div>
   </div>
 
   <div id="toast" class="toast oculto"></div>

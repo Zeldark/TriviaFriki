@@ -83,13 +83,17 @@ const jugadores = new Map(); // id -> { id, nombre, puntos, conectado, socketId,
 let banco = [];
 
 const juego = {
-  fase: 'sala', // sala | preparados | pregunta | revelar | ranking | final
-  ajustes: { numPreguntas: 15, tiempo: 20, categorias: [], tipos: [], dificultades: [] },
+  fase: 'sala', // sala | ronda | preparados | pregunta | revelar | ranking | final
+  ajustes: { numPreguntas: 15, tiempo: 20, categorias: [], tipos: [], dificultades: [], rondas: false, finalDoble: true },
+  rondas: [], // [{ nombre, clave, desde, hasta, doble }]
+  pausa: null, // { desde, restante }
   preguntas: [],
   indice: -1,
   actual: null, // { p, opciones, correcta, inicio, fin, respuestas: Map }
   temporizador: null,
 };
+
+const AVATARES = ['friki', 'glitch', 'bip', 'pixi', 'chispa', 'bit', 'boobit', 'profesor', 'kubi', 'niko', 'popi', 'vinyl', 'pagix', 'clap', 'zeta'];
 
 function barajar(lista) {
   const a = [...lista];
@@ -118,7 +122,7 @@ function resumenBanco() {
 function ranking() {
   return [...jugadores.values()]
     .sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre))
-    .map((j, i) => ({ id: j.id, nombre: j.nombre, puntos: j.puntos, ultimo: j.ultimo, conectado: j.conectado, posicion: i + 1 }));
+    .map((j, i) => ({ id: j.id, nombre: j.nombre, avatar: j.avatar, puntos: j.puntos, ultimo: j.ultimo, conectado: j.conectado, posicion: i + 1 }));
 }
 
 function limpiarTemporizador() {
@@ -156,13 +160,63 @@ function repartirPorTipo(candidatas, n) {
   return barajar(elegidas);
 }
 
+const NOMBRE_CAT = { anime: 'anime', videojuegos: 'videojuegos', series: 'series', peliculas: 'películas' };
+
+// Reparte la partida en rondas temáticas de unas 5 preguntas (una categoría, música, imágenes o mixta).
+// Si hay ronda final, es mixta y vale el doble.
+function construirPartida(candidatas, n, conRondas, finalDoble) {
+  if (!conRondas) {
+    const preguntas = repartirPorTipo(candidatas, n);
+    const rondas = [];
+    if (finalDoble && preguntas.length >= 6) {
+      const k = Math.min(5, Math.ceil(preguntas.length / 3));
+      rondas.push({ nombre: 'Ronda final', clave: 'final', desde: preguntas.length - k, hasta: preguntas.length - 1, doble: true });
+    }
+    return { preguntas, rondas };
+  }
+  const numRondas = Math.max(1, Math.round(n / 5));
+  const tam = Array.from({ length: numRondas }, (_, i) => Math.floor(n / numRondas) + (i < n % numRondas ? 1 : 0));
+  const temas = [];
+  for (const c of new Set(candidatas.map((p) => p.categoria))) temas.push({ clave: `cat:${c}`, nombre: `Ronda de ${NOMBRE_CAT[c] || c}`, f: (p) => p.categoria === c });
+  if (candidatas.some((p) => p.tipo === 'audio')) temas.push({ clave: 'tipo:audio', nombre: 'Ronda musical', f: (p) => p.tipo === 'audio' });
+  if (candidatas.some((p) => p.tipo === 'imagen')) temas.push({ clave: 'tipo:imagen', nombre: 'Ronda de imágenes', f: (p) => p.tipo === 'imagen' });
+  const mixta = { clave: 'mixta', nombre: 'Ronda mixta', f: () => true };
+  let pendientes = barajar(temas);
+  const usadas = new Set();
+  const preguntas = [];
+  const rondas = [];
+  tam.forEach((t, i) => {
+    const libres = candidatas.filter((p) => !usadas.has(p.id));
+    const esFinal = finalDoble && numRondas > 1 && i === numRondas - 1;
+    let tema = esFinal ? { ...mixta, clave: 'final', nombre: 'Ronda final' } : null;
+    if (!tema) {
+      const idx = pendientes.findIndex((x) => libres.filter(x.f).length >= t);
+      tema = idx >= 0 ? pendientes.splice(idx, 1)[0] : mixta;
+      if (!pendientes.length) pendientes = barajar(temas);
+    }
+    const elegidas = repartirPorTipo(libres.filter(tema.f), t);
+    if (!elegidas.length) return;
+    elegidas.forEach((p) => usadas.add(p.id));
+    rondas.push({ nombre: tema.nombre, clave: tema.clave, desde: preguntas.length, hasta: preguntas.length + elegidas.length - 1, doble: esFinal || (finalDoble && numRondas === 1) });
+    preguntas.push(...elegidas);
+  });
+  return { preguntas, rondas };
+}
+
+function rondaDe(indice) {
+  const i = juego.rondas.findIndex((r) => indice >= r.desde && indice <= r.hasta);
+  return i < 0 ? null : { ...juego.rondas[i], numero: i + 1, total: juego.rondas.length };
+}
+
 function empezarPartida(ajustes = {}) {
   const numPreguntas = Math.max(1, Math.min(200, Number(ajustes.numPreguntas) || juego.ajustes.numPreguntas));
   const tiempo = Math.max(5, Math.min(60, Number(ajustes.tiempo) || juego.ajustes.tiempo));
   const categorias = Array.isArray(ajustes.categorias) ? ajustes.categorias : [];
   const tipos = Array.isArray(ajustes.tipos) ? ajustes.tipos : [];
   const dificultades = Array.isArray(ajustes.dificultades) ? ajustes.dificultades.map(Number) : [];
-  juego.ajustes = { numPreguntas, tiempo, categorias, tipos, dificultades };
+  const rondas = !!ajustes.rondas;
+  const finalDoble = ajustes.finalDoble !== false;
+  juego.ajustes = { numPreguntas, tiempo, categorias, tipos, dificultades, rondas, finalDoble };
 
   const candidatas = banco.filter(
     (p) =>
@@ -177,7 +231,10 @@ function empezarPartida(ajustes = {}) {
   // Quien se desconectó en la sala no entra en la partida.
   for (const [id, j] of jugadores) if (!j.conectado) jugadores.delete(id);
   historial.partida++;
-  juego.preguntas = repartirPorTipo(candidatas, numPreguntas);
+  const partida = construirPartida(candidatas, numPreguntas, rondas, finalDoble);
+  juego.preguntas = partida.preguntas;
+  juego.rondas = partida.rondas;
+  juego.pausa = null;
   marcarUsadas(juego.preguntas);
   juego.indice = -1;
   for (const j of jugadores.values()) {
@@ -188,7 +245,7 @@ function empezarPartida(ajustes = {}) {
   return null;
 }
 
-function siguientePregunta() {
+function siguientePregunta(sinRonda = false) {
   limpiarTemporizador();
   juego.indice++;
   if (juego.indice >= juego.preguntas.length) {
@@ -209,9 +266,48 @@ function siguientePregunta() {
     respuestas: new Map(),
   };
   for (const j of jugadores.values()) j.ultimo = null;
+  const r = rondaDe(juego.indice);
+  if (r && r.desde === juego.indice && !sinRonda) {
+    juego.fase = 'ronda';
+    emitirTodo();
+    juego.temporizador = setTimeout(entrarPreparados, 5000);
+    return;
+  }
+  entrarPreparados();
+}
+
+function entrarPreparados() {
+  limpiarTemporizador();
   juego.fase = 'preparados';
   emitirTodo();
   juego.temporizador = setTimeout(abrirPregunta, 3000);
+}
+
+// ---------- Pausa ----------
+
+function pausar() {
+  if (juego.pausa || !['ronda', 'preparados', 'pregunta'].includes(juego.fase)) return;
+  limpiarTemporizador();
+  juego.pausa = { desde: Date.now(), restante: juego.fase === 'pregunta' ? Math.max(0, juego.actual.fin - Date.now()) : 0 };
+  emitirTodo();
+}
+
+function reanudar() {
+  if (!juego.pausa) return;
+  const parada = Date.now() - juego.pausa.desde;
+  juego.pausa = null;
+  if (juego.fase === 'pregunta') {
+    const a = juego.actual;
+    a.inicio += parada;
+    a.fin += parada;
+    juego.temporizador = setTimeout(revelar, Math.max(0, a.fin - Date.now()) + 250);
+    emitirTodo();
+  } else if (juego.fase === 'preparados') {
+    entrarPreparados();
+  } else if (juego.fase === 'ronda') {
+    emitirTodo();
+    juego.temporizador = setTimeout(entrarPreparados, 3000);
+  } else emitirTodo();
 }
 
 function abrirPregunta() {
@@ -232,12 +328,12 @@ function puntosPorRespuesta(ms) {
 
 function responder(jugador, opcion) {
   const a = juego.actual;
-  if (juego.fase !== 'pregunta' || !a) return;
+  if (juego.fase !== 'pregunta' || !a || juego.pausa) return;
   if (a.respuestas.has(jugador.id)) return;
   if (!Number.isInteger(opcion) || opcion < 0 || opcion >= a.opciones.length) return;
   const ms = Math.min(Date.now() - a.inicio, juego.ajustes.tiempo * 1000);
   const acierto = opcion === a.correcta;
-  const puntos = acierto ? puntosPorRespuesta(ms) : 0;
+  const puntos = acierto ? puntosPorRespuesta(ms) * (rondaDe(juego.indice)?.doble ? 2 : 1) : 0;
   a.respuestas.set(jugador.id, { opcion, ms, acierto, puntos });
 
   const conectados = [...jugadores.values()].filter((j) => j.conectado);
@@ -251,6 +347,7 @@ function responder(jugador, opcion) {
 // La canción no ha sonado: la pregunta no cuenta y pasamos a otra.
 function anularPregunta() {
   if (juego.fase !== 'pregunta' && juego.fase !== 'preparados') return;
+  juego.pausa = null;
   const a = juego.actual;
   if (a) audioFallido.add(a.p.id);
   // Intentamos meter otra pregunta en su lugar para no acortar la partida.
@@ -267,11 +364,12 @@ function anularPregunta() {
   if (repuesto) { juego.preguntas[juego.indice] = repuesto; marcarUsadas([repuesto]); }
   else juego.preguntas.splice(juego.indice, 1);
   juego.indice--;
-  siguientePregunta();
+  siguientePregunta(true);
 }
 
 function revelar() {
   if (juego.fase !== 'pregunta') return;
+  juego.pausa = null;
   limpiarTemporizador();
   const a = juego.actual;
   for (const j of jugadores.values()) {
@@ -284,6 +382,8 @@ function revelar() {
 }
 
 function avanzar() {
+  if (juego.pausa) return reanudar();
+  if (juego.fase === 'ronda') return entrarPreparados();
   if (juego.fase === 'pregunta') return revelar();
   if (juego.fase === 'revelar') {
     const esUltima = juego.indice >= juego.preguntas.length - 1;
@@ -301,6 +401,8 @@ function avanzar() {
 function volverASala() {
   limpiarTemporizador();
   juego.fase = 'sala';
+  juego.pausa = null;
+  juego.rondas = [];
   juego.preguntas = [];
   juego.indice = -1;
   juego.actual = null;
@@ -331,6 +433,7 @@ function preguntaPublica(conRespuesta) {
     inicio: a.inicio,
     fin: a.fin,
     respondidas: a.respuestas.size,
+    ronda: rondaDe(juego.indice),
   };
   if (conRespuesta) {
     datos.correcta = a.correcta;
@@ -350,6 +453,7 @@ function estadoHost() {
     banco: resumenBanco(),
     jugadores: ranking(),
     pregunta: juego.fase === 'sala' || juego.fase === 'final' ? null : preguntaPublica(verRespuesta),
+    pausa: juego.pausa ? { restante: juego.pausa.restante } : null,
     ahora: Date.now(),
   };
 }
@@ -358,10 +462,12 @@ function estadoJugador(j) {
   const a = juego.actual;
   const base = {
     fase: juego.fase,
-    yo: { id: j.id, nombre: j.nombre, puntos: j.puntos },
+    yo: { id: j.id, nombre: j.nombre, avatar: j.avatar, puntos: j.puntos },
     tema,
+    pausa: !!juego.pausa,
     ahora: Date.now(),
   };
+  if (juego.fase === 'ronda' && a) base.ronda = rondaDe(juego.indice);
   if (juego.fase === 'preparados' && a) {
     base.pregunta = { numero: juego.indice + 1, total: juego.preguntas.length, tipo: a.p.tipo, categoria: a.p.categoria };
   }
@@ -374,6 +480,8 @@ function estadoJugador(j) {
       enunciado: a.p.tipo === 'texto' ? a.p.enunciado : null,
       opciones: a.opciones,
       fin: a.fin,
+      doble: !!rondaDe(juego.indice)?.doble,
+      restante: juego.pausa ? juego.pausa.restante : null,
       respondida: r ? r.opcion : null,
     };
   }
@@ -436,6 +544,7 @@ io.on('connection', (socket) => {
     cb?.(error ? { error } : { ok: true });
   }));
   socket.on('host:siguiente', soloHost(() => avanzar()));
+  socket.on('host:pausa', soloHost(() => (juego.pausa ? reanudar() : pausar())));
   socket.on('host:config', soloHost((cambios, cb) => {
     const permitido = {};
     if (typeof cambios?.spotifyClientId === 'string') permitido.spotifyClientId = cambios.spotifyClientId.trim();
@@ -468,7 +577,13 @@ io.on('connection', (socket) => {
   }));
 
   // ----- Jugador -----
-  socket.on('unirse', ({ nombre, id } = {}, cb) => {
+  socket.on('unirse', ({ nombre, id, avatar } = {}, cb) => {
+    // Sin id guardado (otro navegador, se borró...): si hay un jugador desconectado con ese nombre, es él.
+    if (!(id && jugadores.has(id)) && nombre) {
+      const limpio = String(nombre).replace(/\s+/g, ' ').trim().toLowerCase();
+      const previo = [...jugadores.values()].find((j) => !j.conectado && j.nombre.toLowerCase() === limpio);
+      if (previo) { id = previo.id; nombre = previo.nombre; }
+    }
     if (id && jugadores.has(id)) {
       jugador = jugadores.get(id);
       if (nombre && nombre !== jugador.nombre) jugador.nombre = nombreLibre(nombre, jugador.id);
@@ -483,9 +598,12 @@ io.on('connection', (socket) => {
       };
       jugadores.set(jugador.id, jugador);
     }
+    if (AVATARES.includes(avatar)) jugador.avatar = avatar;
+    if (!jugador.avatar) jugador.avatar = AVATARES[crypto.randomInt(AVATARES.length)];
+    // Si alguien reconecta con la sesión aún abierta en otra pestaña, la antigua deja de mandar.
     jugador.conectado = true;
     jugador.socketId = socket.id;
-    cb?.({ id: jugador.id, nombre: jugador.nombre });
+    cb?.({ id: jugador.id, nombre: jugador.nombre, avatar: jugador.avatar });
     emitirTodo();
   });
 

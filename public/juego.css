@@ -225,3 +225,27 @@
 #v-pregunta[data-tipo="imagen"] .marco-img { max-height: none; }
 #v-pregunta[data-tipo="imagen"] .opciones .op { min-height: 9.5vh; font-size: 3.4vh; }
 #v-pregunta[data-tipo="imagen"] .enunciado { padding: 1.2vh 3vh 1.4vh; }
+
+/* Presentación de ronda */
+.ronda-doble {
+  margin-top: 1vh; padding: 1.4vh 4vh; border-radius: 2vh; font-size: 4.4vh; font-weight: 700; letter-spacing: 0.04em; color: #2a1200;
+  background: linear-gradient(180deg, #ffe066, #ff9d2e); border: 0.4vh solid #fff3b0;
+  box-shadow: 0 0.8vh 0 #8a3c00, 0 0 5vh rgba(255, 157, 46, 0.7); animation: tf-late-doble 1s ease-in-out infinite alternate;
+}
+@keyframes tf-late-doble { from { transform: scale(1); } to { transform: scale(1.06); } }
+#v-ronda.final .intro h1 { color: #ffd23f; text-shadow: 0 0 3vh rgba(255, 157, 46, 0.8), 0 0.6vh 0 #8a3c00; }
+.x2 { margin-left: 1vh; padding: 0.2vh 1vh; border-radius: 1vh; color: #2a1200; background: linear-gradient(180deg, #ffe066, #ff9d2e); font-weight: 700; }
+
+/* Pausa */
+.pausa-capa { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(10, 6, 26, 0.78); backdrop-filter: blur(6px); font-family: var(--tf-font); }
+.pausa-caja { display: flex; flex-direction: column; align-items: center; gap: 2vh; padding: 5vh 8vh; border-radius: 4vh; background: #1d1240; border: 0.5vh solid var(--tf-cyan, #35e0ff); box-shadow: 0 0 6vh rgba(53, 224, 255, 0.35); text-align: center; color: #fff; }
+.pausa-caja .tf-quizzy { width: 20vh; height: auto; }
+.pausa-caja h1 { margin: 0; font-size: 9vh; }
+.pausa-caja p { margin: 0; font-size: 2.6vh; color: #d9cdf5; }
+.pausa-caja .boton { font-size: 3vh; padding: 1.6vh 5vh; }
+
+/* Avatares en clasificaciones y podio */
+.av-mini { width: 3.6vh; height: 3.6vh; border-radius: 50%; object-fit: cover; flex: none; border: 0.25vh solid rgba(255, 255, 255, 0.7); }
+.puesto .av { overflow: hidden; padding: 0; }
+.puesto .av img, #v-sala .chip .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#v-sala .chip .av:has(img) { width: 4.2vh; height: 4.2vh; border-radius: 50%; overflow: hidden; padding: 0; }
