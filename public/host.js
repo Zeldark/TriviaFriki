@@ -661,6 +661,7 @@ function pintarProbar() {
   if (!im.total || im.listas >= im.total) it(true, `Preguntas listas: ${estado.banco?.total || 0}`, 'Las imágenes vienen dentro del ZIP; no hace falta internet para ellas.');
   else it(null, `Faltan imágenes: ${im.listas}/${im.total}`, 'Las preguntas de imagen que falten no saldrán.');
 
+  if (/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent)) it(null, 'Estás usando Safari', 'Spotify funciona mejor en Google Chrome. Si la música falla, abre esta misma dirección en Chrome.');
   it(document.fullscreenElement ? true : null, document.fullscreenElement ? 'Pantalla completa activada' : 'Pon la pantalla completa', 'Pulsa el botón de abajo o la tecla F11.');
 
   $('probar-lista').innerHTML = items.join('');
@@ -680,8 +681,18 @@ function pintarProbar() {
 
 $('btn-probar').onclick = () => { probar.abierto = true; $('probar-capa').classList.remove('oculto'); pintarProbar(); };
 $('btn-probar-cerrar').onclick = () => { probar.abierto = false; Reproductor.parar(); $('probar-capa').classList.add('oculto'); };
-$('btn-pantalla').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+$('btn-pantalla').onclick = () => {
+  const el = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  const f = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (f) Promise.resolve(f.call(el)).catch(() => {});
+};
 document.addEventListener('fullscreenchange', pintarProbar);
 socket.on('estado', () => pintarProbar());
 ReproductorSpotify.alCambiar(() => pintarProbar());
+
+// Spotify en Safari para Mac falla a menudo: avisamos para usar Chrome en la pantalla principal.
+if (/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent)) {
+  setTimeout(() => toast('Estás en Safari: para que la música vaya bien, abre esta pantalla en Google Chrome. Los móviles pueden usar Safari sin problema.', 12000), 1500);
+}
 

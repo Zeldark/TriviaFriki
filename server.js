@@ -661,7 +661,9 @@ server.listen(PORT, '0.0.0.0', async () => {
 
 function abrirNavegador(url) {
   const { exec } = require('child_process');
-  const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  // En Mac abrimos Chrome si está instalado: Spotify en Safari falla a menudo. Si no hay Chrome, el navegador por defecto.
+  if (process.platform === 'darwin') return exec(`open -a "Google Chrome" "${url}"`, (err) => err && exec(`open "${url}"`, () => {}));
+  const cmd = process.platform === 'win32' ? `start "" "${url}"` : `xdg-open "${url}"`;
   exec(cmd, () => {});
 }
 
