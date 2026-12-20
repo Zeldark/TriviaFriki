@@ -149,15 +149,50 @@ function menosUsadasPrimero(lista) {
 
 // Reparte la partida a partes iguales entre los tipos disponibles (texto, imagen, audio),
 // para que no salgan casi todas de texto solo porque hay más en el banco.
+// Estilo de una pregunta de imagen: escena/captura, personaje o actor.
+function estiloImagen(p) {
+  if (p.estilo) return p.estilo;
+  if (/actor|actriz/i.test(p.enunciado)) return 'actor';
+  if (/personaje/i.test(p.enunciado)) return 'personaje';
+  return 'escena';
+}
+
+// Las de imagen se piden en este orden, para que haya popurrí y pocos actores (1 de cada 4 como mucho).
+const TURNO_IMAGEN = ['escena', 'personaje', 'escena', 'actor'];
+function ordenarImagenes(lista) {
+  const por = {};
+  for (const p of lista) (por[estiloImagen(p)] ||= []).push(p);
+  const out = [];
+  for (let i = 0; out.length < lista.length; i++) {
+    const turno = TURNO_IMAGEN[i % TURNO_IMAGEN.length];
+    const l = por[turno]?.length ? por[turno] : Object.values(por).find((x) => x.length && x !== por.actor) || por.actor;
+    if (!l?.length) break;
+    out.push(l.shift());
+  }
+  return out;
+}
+
+// Evita dos preguntas seguidas del mismo estilo de imagen (p. ej., dos actores).
+function separarParecidas(lista) {
+  const clave = (p) => (p.tipo === 'imagen' ? 'img:' + estiloImagen(p) : p.tipo);
+  for (let i = 1; i < lista.length; i++) {
+    if (lista[i].tipo !== 'imagen' || clave(lista[i]) !== clave(lista[i - 1])) continue;
+    const j = lista.findIndex((q, k) => k > i && clave(q) !== clave(lista[i]) && (k + 1 >= lista.length || clave(lista[k + 1]) !== clave(lista[i])) && clave(lista[k - 1]) !== clave(lista[i]));
+    if (j > 0) [lista[i], lista[j]] = [lista[j], lista[i]];
+  }
+  return lista;
+}
+
 function repartirPorTipo(candidatas, n) {
   const grupos = {};
   for (const p of menosUsadasPrimero(candidatas)) (grupos[p.tipo] ||= []).push(p);
+  if (grupos.imagen) grupos.imagen = ordenarImagenes(grupos.imagen);
   const listas = barajar(Object.values(grupos));
   const elegidas = [];
   while (elegidas.length < n && listas.some((l) => l.length)) {
     for (const l of listas) if (l.length && elegidas.length < n) elegidas.push(l.shift());
   }
-  return barajar(elegidas);
+  return separarParecidas(barajar(elegidas));
 }
 
 const NOMBRE_CAT = { anime: 'anime', videojuegos: 'videojuegos', series: 'series', peliculas: 'películas' };
