@@ -113,7 +113,28 @@ function pintar(anterior) {
   }
   pintarControl();
   mostrar(e.fase === 'revelar' ? 'resultado' : e.fase);
+  actualizarMusica();
 }
+
+// Música de la sala de espera: solo suena en la sala y se corta al empezar la partida
+const musicaSala = new Audio('/media/audio/sala.mp3');
+musicaSala.loop = true;
+musicaSala.volume = 0.35;
+let musicaOn = localStorage.getItem('triviafriki-musica') !== 'no';
+function actualizarMusica() {
+  const debe = musicaOn && estado?.fase === 'sala' && !probar.abierto;
+  $('btn-musica').textContent = musicaOn ? '🔊 Música' : '🔇 Música';
+  if (debe && musicaSala.paused) musicaSala.play().catch(() => {});
+  if (!debe && !musicaSala.paused) musicaSala.pause();
+}
+function alternarMusica() {
+  musicaOn = !musicaOn;
+  localStorage.setItem('triviafriki-musica', musicaOn ? 'si' : 'no');
+  actualizarMusica();
+}
+// El navegador no deja sonar audio hasta el primer clic o tecla
+document.addEventListener('pointerdown', () => actualizarMusica());
+document.addEventListener('keydown', () => setTimeout(actualizarMusica, 0));
 
 function pintarControl() {
   const f = estado.fase;
@@ -551,6 +572,7 @@ function confirmarSala() {
 document.addEventListener('keydown', (ev) => {
   if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return;
   if (probar.abierto) { if (ev.key === 'Escape') $('btn-probar-cerrar').click(); return; }
+  if ((ev.key === 'm' || ev.key === 'M') && estado?.fase === 'sala') return alternarMusica();
   if (ev.key === 'p' || ev.key === 'P') {
     ev.preventDefault();
     return pausa();
@@ -679,8 +701,9 @@ function pintarProbar() {
   if ($('btn-sonido-no')) $('btn-sonido-no').onclick = () => { probar.sonido = false; Reproductor.parar(); pintarProbar(); };
 }
 
-$('btn-probar').onclick = () => { probar.abierto = true; $('probar-capa').classList.remove('oculto'); pintarProbar(); };
-$('btn-probar-cerrar').onclick = () => { probar.abierto = false; Reproductor.parar(); $('probar-capa').classList.add('oculto'); };
+$('btn-probar').onclick = () => { probar.abierto = true; $('probar-capa').classList.remove('oculto'); pintarProbar(); actualizarMusica(); };
+$('btn-probar-cerrar').onclick = () => { probar.abierto = false; Reproductor.parar(); $('probar-capa').classList.add('oculto'); actualizarMusica(); };
+$('btn-musica').onclick = (ev) => { ev.stopPropagation(); alternarMusica(); };
 $('btn-pantalla').onclick = () => {
   const el = document.documentElement;
   if (document.fullscreenElement || document.webkitFullscreenElement) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);

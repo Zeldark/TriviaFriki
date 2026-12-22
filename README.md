@@ -68,3 +68,7 @@ npm start
 - `data/`: banco de preguntas. `banco.dat` está codificado para que no se lea por accidente; `prueba.json` solo se usa si no existe el banco.
 - `media/`: imágenes y audios locales.
 - `docs/PROMPT.md`: prompt maestro del proyecto.
+
+## Créditos
+
+- Música de la sala: "Party Sector" (Joth) con "Warp Drive" y "Stop for a moment" (vitalezzz), CC0, de OpenGameArt.org.
