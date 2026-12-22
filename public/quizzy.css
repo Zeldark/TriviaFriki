@@ -52,12 +52,12 @@
 
 /* ---- Colocación en TriviaFriki (pantalla principal) ---- */
 .lobby .der-cab { position: relative; }
-#q-lobby { position: absolute; right: 1vh; top: 5.5vh; --quizzy-size: 12.5vh; z-index: 2; }
+#q-lobby { position: absolute; right: 14vh; top: 5.5vh; --quizzy-size: 12.5vh; z-index: 2; }
 #q-prep { --quizzy-size: 24vh; }
 .juego-cab .juego-meta { display: flex; align-items: center; gap: 1.2vh; }
 #q-preg { --quizzy-size: 9vh; margin: -1.5vh 0; }
 .juego .res-lado { position: relative; }
-#q-res { position: absolute; right: 1.6vh; top: -13vh; --quizzy-size: 14vh; }
+#q-res { position: absolute; left: 1.6vh; top: -13vh; --quizzy-size: 14vh; }
 .ta-caja #q-tiempo { margin: 0 auto 1vh; --quizzy-size: 16vh; }
 .final-cuerpo { position: relative; }
 #q-final { position: absolute; left: 4vh; top: 2vh; --quizzy-size: 22vh; }
