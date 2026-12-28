@@ -62,7 +62,9 @@ function ipsLocales() {
   }
   // Las redes domésticas típicas primero.
   const prioridad = (ip) => (ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : ip.startsWith('172.') ? 2 : 3);
-  return ips.sort((a, b) => prioridad(a.ip) - prioridad(b.ip));
+  // Primero la wifi o el cable de verdad (en0 en Mac, Wi-Fi/Ethernet en Windows); al final puentes, VPN y máquinas virtuales.
+  const tipo = (n) => (/^(bridge|utun|vmnet|vboxnet|docker|veth|zt|tailscale|awdl|llw)/i.test(n) || /virtual|vpn|vethernet/i.test(n) ? 1 : 0);
+  return ips.sort((a, b) => tipo(a.nombre) - tipo(b.nombre) || prioridad(a.ip) - prioridad(b.ip));
 }
 
 let ipElegida = null;
