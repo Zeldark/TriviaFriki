@@ -2,3 +2,6 @@
 config.local.json
 media/cache/
 historial.json
+.node/
+.node-descarga.tar.gz
+.chrome.dmg
