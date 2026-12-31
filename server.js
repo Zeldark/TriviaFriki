@@ -80,7 +80,8 @@ async function datosConexion() {
 // ---------- Estado del juego ----------
 
 const COLORES = 4;
-const audioFallido = new Set(); // canciones que Spotify no pudo reproducir: no vuelven a salir
+const audioFallido = new Set(); // canciones que fallaron al sonar durante la partida: no vuelven a salir
+let audioNoDisponible = new Set(); // resultado de la última revisión de Spotify en la sala (se sustituye en cada revisión)
 const jugadores = new Map(); // id -> { id, nombre, puntos, conectado, socketId, ultimo }
 let banco = [];
 
@@ -258,7 +259,7 @@ function empezarPartida(ajustes = {}) {
   const candidatas = banco.filter(
     (p) =>
       (p.tipo !== 'imagen' || imagenes.rutaImagen(p)) &&
-      !audioFallido.has(p.id) &&
+      !audioFallido.has(p.id) && !audioNoDisponible.has(p.id) &&
       (!categorias.length || categorias.includes(p.categoria)) &&
       (!tipos.length || tipos.includes(p.tipo)) &&
       (!dificultades.length || dificultades.includes(p.dificultad || 2)),
@@ -592,7 +593,8 @@ io.on('connection', (socket) => {
     if (typeof t === 'string' && /^[a-z]{1,20}$/.test(t)) { tema = t; emitirTodo(); }
   }));
   socket.on('host:audioFallido', soloHost((ids) => {
-    if (Array.isArray(ids)) ids.forEach((id) => audioFallido.add(String(id)));
+    // Una revisión nueva (p. ej. tras cambiar de cuenta de Spotify) sustituye a la anterior.
+    if (Array.isArray(ids)) audioNoDisponible = new Set(ids.map(String));
     else anularPregunta();
     emitirTodo();
   }));

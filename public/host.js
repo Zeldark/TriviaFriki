@@ -603,7 +603,7 @@ function comprobarCanciones() {
   socket.emit('host:busquedas', async (lista) => {
     if (!lista?.length) return;
     const fallos = await ReproductorSpotify.comprobar(lista, (n, t) => ($('sp-pill').innerHTML = ico('altavoz') + `Spotify ✔ · revisando ${n}/${t}`));
-    if (fallos.length) socket.emit('host:audioFallido', fallos);
+    socket.emit('host:audioFallido', fallos);
     $('sp-pill').innerHTML = ico('altavoz') + `Spotify ✔ · ${lista.length - fallos.length} canciones`;
   });
 }
