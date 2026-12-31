@@ -96,9 +96,9 @@
   box-shadow: 0 0.5vh 0 #0a0620, 0 0 2vh rgba(0, 220, 245, 0.35);
 }
 #v-sala .url::before { content: "🔗"; font-size: 0.75em; }
-.mascota { position: absolute; z-index: 1; bottom: -2vh; height: 11vh; width: auto; pointer-events: none; filter: drop-shadow(0 0.6vh 1vh rgba(0, 0, 0, 0.5)); animation: tf-asoma 3.4s ease-in-out infinite; }
-.mascota.m1 { left: -2.2vh; transform-origin: bottom left; }
-.mascota.m2 { right: -2.2vh; transform-origin: bottom right; animation-delay: -1.7s; }
+.mascota { position: absolute; z-index: 2; bottom: 7.4vh; height: 10vh; width: auto; pointer-events: none; filter: drop-shadow(0 0.6vh 1vh rgba(0, 0, 0, 0.5)); animation: tf-asoma 3.4s ease-in-out infinite;}
+.mascota.m1 { left: 0.4vh; transform-origin: bottom left; }
+.mascota.m2 { right: 0.4vh; transform-origin: bottom right; animation-delay: -1.7s; }
 #v-sala .ips { margin-top: -0.4vh; text-align: center; font-size: 1.6vh; color: #f3e6ff; }
 #v-sala .ips:empty { display: none; }
 #v-sala .ips select { font: inherit; background: #221a4f; color: var(--tf-text); border: 1px solid var(--tf-border); border-radius: 8px; padding: 0.2em 0.4em; }

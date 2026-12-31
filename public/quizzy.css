@@ -52,7 +52,7 @@
 
 /* ---- Colocación en TriviaFriki (pantalla principal) ---- */
 .lobby .der-cab { position: relative; }
-#q-lobby { position: absolute; right: 14vh; top: 5.5vh; --quizzy-size: 12.5vh; z-index: 2; }
+#q-lobby { position: absolute; right: 3vh; top: 11.2vh; --quizzy-size: 10vh; z-index: 2; }
 #q-prep { --quizzy-size: 24vh; }
 .juego-cab .juego-meta { display: flex; align-items: center; gap: 1.2vh; }
 #q-preg { --quizzy-size: 9vh; margin: -1.5vh 0; }
